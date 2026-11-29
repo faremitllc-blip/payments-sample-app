@@ -178,6 +178,8 @@ export default defineNuxtConfig({
 
   routeRules: {
     '/**': { headers: { 'cache-control': 'no-cache' } },
+    '/vendor/**': { headers: { 'cache-control': 'public, max-age=604800' } },
+    '/hero/**': { headers: { 'cache-control': 'public, max-age=86400' } },
     '/sw.js': { headers: { 'cache-control': 'no-cache', 'service-worker-allowed': '/' } },
     '/manifest.webmanifest': { headers: { 'content-type': 'application/manifest+json' } },
     '/_nuxt/**': {

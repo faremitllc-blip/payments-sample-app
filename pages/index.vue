@@ -1,54 +1,59 @@
 <template>
   <div class="mo-landing">
-    <div class="mo-hero-wrap">
-      <!-- The rotating Earth is part of the page background. It shows on this landing page only. -->
-      <div class="mo-globe-slot">
-        <LazyGlobeHero />
-      </div>
+    <div class="fm-wrap">
+      <section class="mo-vhero" aria-label="Mondo">
+        <!-- Background film. Muted and looping so it can start by itself on phones. -->
+        <video
+          ref="film"
+          class="mo-vhero-video"
+          muted
+          loop
+          playsinline
+          preload="auto"
+          poster="/hero/mondo-hero-poster.jpg"
+          aria-hidden="true"
+          tabindex="-1"
+          disablepictureinpicture
+          disableremoteplayback
+        >
+          <source src="/hero/mondo-hero.webm" type="video/webm" />
+          <source src="/hero/mondo-hero.mp4" type="video/mp4" />
+        </video>
+        <div class="mo-vhero-shade" aria-hidden="true" />
 
-      <section class="fm-wrap fm-hero">
-      <div>
-        <h1>Bank accounts and digital dollars, together.</h1>
-        <p class="fm-lede">
-          Get US, euro and pound bank details, plus a USDC wallet. Money paid
-          into your bank details lands in your wallet, and you can send it on to
-          anyone with a wallet address.
-        </p>
+        <div class="mo-vhero-copy">
+          <p class="mo-vhero-kicker">Virtual banking · Open banking · Digital dollars</p>
+          <h1>Bank accounts and digital dollars, together.</h1>
+          <p class="mo-vhero-lede">
+            Get US, euro and pound bank details, plus a USDC wallet. Money paid
+            into your bank details lands in your wallet, and you can send it on to
+            anyone with a wallet address.
+          </p>
 
-        <div class="fm-cta-row">
-          <template v-if="session">
-            <v-btn size="x-large" to="/wallet" color="primary" variant="flat">
-              Open my wallet
-            </v-btn>
-            <v-btn size="x-large" to="/bank" variant="outlined" color="secondary">
-              Bank accounts
-            </v-btn>
-          </template>
-          <template v-else>
-            <v-btn size="x-large" to="/signup" color="primary" variant="flat">
-              Sign up free
-            </v-btn>
-            <v-btn
-              size="x-large"
-              to="/login"
-              variant="outlined"
-              color="secondary"
-            >
-              Log in
-            </v-btn>
-          </template>
+          <div class="fm-cta-row">
+            <template v-if="session">
+              <v-btn size="x-large" to="/wallet" color="primary" variant="flat">Open my wallet</v-btn>
+              <v-btn size="x-large" to="/bank" variant="outlined" class="mo-vhero-ghost">Bank accounts</v-btn>
+            </template>
+            <template v-else>
+              <v-btn size="x-large" to="/signup" color="primary" variant="flat">Sign up free</v-btn>
+              <v-btn size="x-large" to="/login" variant="outlined" class="mo-vhero-ghost">Log in</v-btn>
+            </template>
+          </div>
+
+          <p v-if="mode.loaded" class="mo-vhero-notice">
+            {{
+              mode.live
+                ? 'Live mode: transfers move real money and cannot be undone.'
+                : 'Test mode: this app uses a test network, so no real money moves.'
+            }}
+          </p>
         </div>
-
-        <p v-if="mode.loaded" class="fm-notice">
-          {{
-            mode.live
-              ? 'Live mode: transfers move real money and cannot be undone.'
-              : 'Test mode: this app uses a test network, so no real money moves.'
-          }}
-        </p>
-      </div>
-
       </section>
+    </div>
+
+    <div class="fm-wrap">
+      <LazyCoinWorld />
     </div>
 
     <section class="fm-wrap fm-actions" aria-label="What you can do">
@@ -143,6 +148,26 @@ const { session, load } = useAuth()
 const { mode, loadMode } = useAppMode()
 load()
 loadMode()
+
+// Start the film. Skipped for visitors who asked for less motion or have data saver on; they see
+// the still picture instead. If the browser refuses to autoplay, the still picture stays.
+const film = ref<HTMLVideoElement | null>(null)
+onMounted(() => {
+  const v = film.value
+  if (!v) return
+  const saveData = (navigator as any).connection?.saveData === true
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || saveData) {
+    v.removeAttribute('autoplay'); v.preload = 'none'; return
+  }
+  v.muted = true
+  const go = () => v.play().catch(() => {})
+  go()
+  // Pause while the tab is hidden or the film is off screen to save battery.
+  document.addEventListener('visibilitychange', () => (document.hidden ? v.pause() : go()))
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? go() : v.pause()))).observe(v)
+  }
+})
 
 const walletLink = computed(() => (session.value ? '/wallet' : '/signup'))
 const bankLink = computed(() => (session.value ? '/bank' : '/signup'))
