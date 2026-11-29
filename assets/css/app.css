@@ -2583,20 +2583,38 @@ html[data-mo-theme='light'] .fm .fm-band {
   scroll-margin-top: 88px;
 }
 
-/* Landing hero: the film sits behind the headline. */
-.mo-vhero { position: relative; margin-top: 18px; border-radius: 30px; overflow: hidden; min-height: clamp(460px, 56vw, 660px); display: flex; align-items: center; background: #0b1030 url('/hero/mondo-hero-poster.jpg') center / cover no-repeat; isolation: isolate; box-shadow: 0 28px 70px rgba(14, 20, 60, 0.35); }
-.mo-vhero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
-.mo-vhero-shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(6, 9, 30, 0.88) 0%, rgba(6, 9, 30, 0.62) 42%, rgba(6, 9, 30, 0.12) 78%, rgba(6, 9, 30, 0) 100%), linear-gradient(0deg, rgba(6, 9, 30, 0.55), rgba(6, 9, 30, 0) 40%); }
-.mo-vhero-copy { position: relative; z-index: 2; padding: clamp(24px, 5vw, 64px); max-width: 640px; color: #fff; }
-.mo-vhero-kicker { margin: 0 0 14px; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #ffb27a; }
-.mo-vhero-copy h1 { margin: 0; color: #fff; font-size: clamp(2.1rem, 4.6vw, 3.7rem); line-height: 1.05; max-width: 14ch; text-shadow: 0 2px 30px rgba(0, 0, 0, 0.45); }
-.mo-vhero-lede { margin: 20px 0 0; font-size: 1.1rem; line-height: 1.55; color: rgba(255, 255, 255, 0.86); max-width: 46ch; }
-.mo-vhero-notice { margin: 18px 0 0; font-size: 0.85rem; color: rgba(255, 255, 255, 0.7); }
-.mo-vhero .fm-cta-row { margin-top: 28px; }
+/* Landing hero: the film fills the left side and fades into a matching background on the right,
+   where the text sits, so the film seems to cover the whole panel. */
+.mo-vhero {
+  position: relative; margin-top: 18px; border-radius: 30px; overflow: hidden; isolation: isolate;
+  min-height: clamp(440px, 44vw, 580px); display: flex; align-items: center; justify-content: flex-end;
+  background:
+    radial-gradient(620px 420px at 100% 100%, rgba(150, 40, 130, 0.45), transparent 70%),
+    radial-gradient(520px 380px at 70% 0%, rgba(60, 50, 170, 0.45), transparent 70%),
+    linear-gradient(135deg, #070a26 0%, #0e1038 55%, #1b0f3d 100%);
+  box-shadow: 0 28px 70px rgba(14, 20, 60, 0.35);
+}
+.mo-vhero-video {
+  position: absolute; left: 0; top: 0; width: 60%; height: 100%; object-fit: cover; z-index: 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 55%, transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 55%, transparent 100%);
+}
+.mo-vhero-shade { display: none; }
+.mo-vhero-copy { position: relative; z-index: 2; width: 42%; padding: clamp(24px, 4vw, 56px) clamp(24px, 4.5vw, 64px) clamp(24px, 4vw, 56px) 0; color: #fff; }
+.mo-vhero-kicker { margin: 0 0 14px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: #ffb27a; }
+.mo-vhero-copy h1 { margin: 0; color: #fff; font-size: clamp(1.9rem, 3.5vw, 3.1rem); line-height: 1.07; max-width: 14ch; }
+.mo-vhero-lede { margin: 18px 0 0; font-size: 1.02rem; line-height: 1.55; color: rgba(255, 255, 255, 0.84); max-width: 44ch; }
+.mo-vhero-notice { margin: 16px 0 0; font-size: 0.82rem; color: rgba(255, 255, 255, 0.68); }
+.mo-vhero .fm-cta-row { margin-top: 26px; }
 .mo-vhero-ghost, .mo-vhero-ghost .v-btn__content { color: #fff !important; }
 .mo-vhero-ghost { border-color: rgba(255, 255, 255, 0.7) !important; }
-@media (max-width: 640px) {
-  .mo-vhero { border-radius: 22px; align-items: flex-end; min-height: 560px; }
-  .mo-vhero-shade { background: linear-gradient(0deg, rgba(6, 9, 30, 0.92) 0%, rgba(6, 9, 30, 0.7) 45%, rgba(6, 9, 30, 0.1) 100%); }
-  .mo-vhero-copy { padding: 22px 20px 26px; }
+@media (max-width: 860px) {
+  .mo-vhero { flex-direction: column; justify-content: flex-start; align-items: stretch; border-radius: 22px; min-height: 0; }
+  .mo-vhero-video {
+    position: relative; width: 100%; height: auto; aspect-ratio: 16 / 9;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 70%, transparent 100%);
+  }
+  .mo-vhero-copy { width: 100%; padding: 0 22px 28px; margin-top: -28px; }
+  .mo-vhero-copy h1 { max-width: 16ch; }
 }
