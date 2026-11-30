@@ -2,6 +2,8 @@
   <div class="mo-landing">
     <div class="fm-wrap">
       <section class="mo-vhero" aria-label="Mondo">
+        <!-- Living background: its colours follow the edge of the film, so the film has no visible border. -->
+        <div ref="bg" class="mo-vhero-bg" aria-hidden="true"><i /><i /></div>
         <!-- Background film. Muted and looping so it can start by itself on phones. -->
         <video
           ref="film"
@@ -152,9 +154,48 @@ loadMode()
 // Start the film. Skipped for visitors who asked for less motion or have data saver on; they see
 // the still picture instead. If the browser refuses to autoplay, the still picture stays.
 const film = ref<HTMLVideoElement | null>(null)
+const bg = ref<HTMLElement | null>(null)
+
+// Reads the colour along the film's seam (right edge on a laptop, bottom edge on a phone) and
+// feeds it to the background, so both blend into one picture. Cheap: a 24x14 pixel snapshot.
+function watchEdges(v: HTMLVideoElement) {
+  const el = bg.value
+  if (!el) return () => {}
+  const cv = document.createElement('canvas')
+  cv.width = 24; cv.height = 14
+  const cx = cv.getContext('2d', { willReadFrequently: true })
+  if (!cx) return () => {}
+  let cur: number[][] = [[28, 18, 80], [42, 16, 96], [74, 26, 90]]
+  const stack = () => window.matchMedia('(max-width: 860px)').matches
+  const sample = () => {
+    if (v.readyState < 2) return
+    try {
+      cx.drawImage(v, 0, 0, 24, 14)
+      const d = cx.getImageData(0, 0, 24, 14).data
+      const px = (x: number, y: number) => { const i = (y * 24 + x) * 4; return [d[i], d[i + 1], d[i + 2]] }
+      const avg = (pts: number[][]) => pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length, a[2] + p[2] / pts.length], [0, 0, 0])
+      let next: number[][]
+      if (stack()) { // seam along the bottom: left, middle, right
+        const row = (x0: number, x1: number) => avg([...Array(x1 - x0)].flatMap((_, i) => [px(x0 + i, 12), px(x0 + i, 13)]))
+        next = [row(0, 8), row(8, 16), row(16, 24)]
+      } else { // seam down the right: top, middle, bottom (columns around where the fade starts)
+        const col = (y0: number, y1: number) => avg([...Array(y1 - y0)].flatMap((_, i) => [px(13, y0 + i), px(14, y0 + i), px(15, y0 + i)]))
+        next = [col(0, 5), col(5, 9), col(9, 14)]
+      }
+      cur = cur.map((c, i) => c.map((n, k) => n + (next[i][k] - n) * 0.22))
+      cur.forEach((c, i) => el.style.setProperty(`--c${i + 1}`, `rgb(${c.map((n) => Math.round(n)).join(',')})`))
+    } catch { /* a frame that cannot be read is simply skipped */ }
+  }
+  v.addEventListener('loadeddata', sample)
+  const id = window.setInterval(() => { if (!v.paused && !document.hidden) sample() }, 140)
+  sample()
+  return () => window.clearInterval(id)
+}
+
 onMounted(() => {
   const v = film.value
   if (!v) return
+  watchEdges(v)
   const saveData = (navigator as any).connection?.saveData === true
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || saveData) {
     v.removeAttribute('autoplay'); v.preload = 'none'; return
