@@ -642,6 +642,20 @@ export async function findSaltEdgeCustomer(userId: string): Promise<string> {
   return stored.split(':')[3] || ''
 }
 
+/** The user's bank (ACH) top-ups, newest first. */
+export async function listAchTopups(userId: string, limit = 30): Promise<TopupRow[]> {
+  return dbRequest<TopupRow[]>(
+    `topups?user_id=eq.${encodeURIComponent(userId)}&webform_id=like.${encodeURIComponent('ow:*')}` +
+      `&select=*&order=created_at.desc&limit=${limit}`,
+  )
+}
+
+/** The top-up that belongs to a bank-service transfer reference such as "ow:<transfer uuid>". */
+export async function findTopupByRef(ref: string): Promise<TopupRow | null> {
+  const rows = await dbRequest<TopupRow[]>(`topups?webform_id=eq.${encodeURIComponent(ref)}&select=*&limit=1`)
+  return rows.length > 0 ? rows[0] : null
+}
+
 export async function getTopupById(id: string): Promise<TopupRow | null> {
   const rows = await dbRequest<TopupRow[]>(`topups?id=eq.${encodeURIComponent(id)}&select=*`)
   return rows.length > 0 ? rows[0] : null

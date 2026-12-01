@@ -9,18 +9,23 @@
       <span class="mo-tx-icon" :class="item.direction" aria-hidden="true">
         <v-icon size="20">
           {{
-            item.direction === 'sent'
-              ? 'mdi-arrow-top-right'
-              : 'mdi-arrow-bottom-left'
+            item.kind === 'ach'
+              ? 'mdi-bank-outline'
+              : item.direction === 'sent'
+                ? 'mdi-arrow-top-right'
+                : 'mdi-arrow-bottom-left'
           }}
         </v-icon>
       </span>
       <div class="fm-who">
-        <strong>
+        <strong v-if="item.kind === 'ach'">{{ item.label || 'Bank transfer (ACH)' }}</strong>
+        <strong v-else>
           {{ item.direction === 'sent' ? 'Sent to' : 'Received from' }}
           {{ item.counterparty ? shortAddress(item.counterparty) : 'a wallet' }}
         </strong>
-        <span>{{ formatDate(item.date) }} · {{ stateLabel(item.state) }}</span>
+        <span>
+          {{ formatDate(item.date) }} · {{ stateLabel(item.state) }}<template v-if="item.kind === 'ach' && item.note"> · {{ item.note }}</template>
+        </span>
       </div>
       <span :class="item.direction === 'received' ? 'fm-amount-in' : ''">
         {{ item.direction === 'sent' ? '−' : '+' }}{{ formatUsdc(item.amount) }}

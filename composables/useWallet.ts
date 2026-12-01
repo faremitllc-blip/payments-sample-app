@@ -22,6 +22,10 @@ export interface ActivityItem {
   counterparty: string
   date: string
   txHash: string
+  /** 'ach' for a bank top-up; absent for an on-chain transfer. */
+  kind?: 'ach'
+  label?: string
+  note?: string
 }
 
 const NETWORK_NAMES: Record<string, string> = {

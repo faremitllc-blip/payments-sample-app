@@ -133,7 +133,7 @@
         </div>
       </div>
     </template>
-    <p class="mo-bridge-version">Bridge page v106</p>
+    <p class="mo-bridge-version">Bridge page v107</p>
   </div>
 </template>
 

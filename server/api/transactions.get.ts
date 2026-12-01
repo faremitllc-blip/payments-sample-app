@@ -1,7 +1,7 @@
 import { requireUser } from '../utils/auth'
-import { toActivityItems } from '../utils/activity'
+import { toActivityItems, withAchActivity } from '../utils/activity'
 import { allTransactions } from '../utils/crosschain'
-import { getWalletRow } from '../utils/db'
+import { getWalletRow, listAchTopups } from '../utils/db'
 
 // Recent activity (sent and received) across all of the signed-in user's wallets.
 export default defineEventHandler(async (event) => {
@@ -11,6 +11,9 @@ export default defineEventHandler(async (event) => {
     return { transactions: [] }
   }
 
-  const items = await allTransactions(user.id, wallet)
-  return { transactions: toActivityItems(items) }
+  const [items, ach] = await Promise.all([
+    allTransactions(user.id, wallet),
+    listAchTopups(user.id).catch(() => []),
+  ])
+  return { transactions: withAchActivity(toActivityItems(items), ach) }
 })
