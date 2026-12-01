@@ -2636,3 +2636,5 @@ html[data-mo-theme='light'] .fm .fm-band {
 .mo-tx-detail dt { color: var(--fm-muted); font-size: 0.8rem; margin-top: 10px; }
 .mo-tx-detail dd { margin: 0; font-size: 0.95rem; overflow-wrap: anywhere; }
 .mo-tx-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem !important; }
+.mo-rcpt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--fm-line); }
+@media print { .v-overlay-container { display: none !important; } }

@@ -85,7 +85,13 @@
           </template>
         </dl>
 
-        <div class="d-flex ga-2 mt-5">
+        <div class="mo-rcpt-actions">
+          <v-btn variant="tonal" size="small" prepend-icon="mdi-printer-outline" @click="printReceipt(open)">Print</v-btn>
+          <v-btn variant="tonal" size="small" prepend-icon="mdi-download-outline" @click="saveReceipt(open)">Save</v-btn>
+          <v-btn variant="tonal" size="small" color="success" prepend-icon="mdi-whatsapp" @click="shareReceipt(open)">WhatsApp</v-btn>
+        </div>
+
+        <div class="d-flex ga-2 mt-3">
           <v-btn v-if="open.txHash || open.ref" variant="tonal" prepend-icon="mdi-content-copy" @click="copy(open.txHash || open.ref || '')">
             {{ copied ? 'Copied' : open.txHash ? 'Copy receipt' : 'Copy reference' }}
           </v-btn>
@@ -111,6 +117,119 @@ defineProps({
 })
 
 const open = ref<ActivityItem | null>(null)
+
+/** The lines of one receipt, in reading order. Used by print, save and share alike. */
+function receiptLines(i: ActivityItem): [string, string][] {
+  const out: [string, string][] = []
+  const kind = i.kind === 'ach' ? 'Bank transfer (ACH)' : i.direction === 'sent' ? 'Sent' : 'Received'
+  out.push(['Type', kind], ['Status', stateLabel(i.state)])
+  out.push([i.direction === 'sent' ? 'Amount sent' : 'Amount received', `${formatUsdc(i.amount)} USDC`])
+  if (i.kind === 'ach') {
+    out.push(['Paid from your bank', `${i.bankAmount} ${i.bankCurrency}`])
+    if (i.problem) out.push(['Note', i.problem])
+  } else {
+    out.push([i.direction === 'sent' ? 'To' : 'From', i.counterparty || 'a wallet'])
+  }
+  out.push(['Date', formatDate(i.date)])
+  if (i.txHash) out.push(['Blockchain receipt', i.txHash])
+  if (i.ref) out.push(['Reference', i.ref])
+  return out
+}
+
+function receiptText(i: ActivityItem): string {
+  return ['Mondo receipt', '', ...receiptLines(i).map(([k, v]) => `${k}: ${v}`)].join('\n')
+}
+
+function esc(t: string): string {
+  return t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
+}
+
+function printReceipt(i: ActivityItem) {
+  const rows = receiptLines(i)
+    .map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`)
+    .join('')
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Mondo receipt</title><style>
+    body{font-family:-apple-system,Segoe UI,Arial,sans-serif;color:#111;margin:40px auto;max-width:560px;padding:0 16px}
+    h1{font-size:22px;margin:0 0 4px}p{color:#666;margin:0 0 24px}
+    table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 0;border-bottom:1px solid #e5e5e5;vertical-align:top;font-size:14px}
+    th{width:38%;color:#666;font-weight:500}td{word-break:break-all}
+  </style></head><body><h1>Mondo receipt</h1><p>Printed ${esc(new Date().toLocaleString())}</p><table>${rows}</table></body></html>`
+  const frame = document.createElement('iframe')
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'
+  document.body.appendChild(frame)
+  const doc = frame.contentWindow?.document
+  if (!doc || !frame.contentWindow) return frame.remove()
+  doc.open()
+  doc.write(html)
+  doc.close()
+  setTimeout(() => {
+    frame.contentWindow?.focus()
+    frame.contentWindow?.print()
+    setTimeout(() => frame.remove(), 2000)
+  }, 250)
+}
+
+/** Saves the receipt as a picture, which can then be kept or sent anywhere. */
+function saveReceipt(i: ActivityItem) {
+  const lines = receiptLines(i)
+  const W = 900
+  const wrap = (c: CanvasRenderingContext2D, text: string, max: number): string[] => {
+    const out: string[] = []
+    let line = ''
+    for (const ch of text) {
+      if (c.measureText(line + ch).width > max) {
+        out.push(line)
+        line = ch
+      } else line += ch
+    }
+    out.push(line)
+    return out
+  }
+  const probe = document.createElement('canvas').getContext('2d')!
+  probe.font = '26px sans-serif'
+  const blocks = lines.map(([k, v]) => ({ k, v: wrap(probe, v, W - 120) }))
+  const H = 200 + blocks.reduce((n, b) => n + 40 + b.v.length * 34, 0) + 70
+  const cv = document.createElement('canvas')
+  cv.width = W
+  cv.height = H
+  const c = cv.getContext('2d')!
+  c.fillStyle = '#ffffff'
+  c.fillRect(0, 0, W, H)
+  c.fillStyle = '#111111'
+  c.font = 'bold 44px sans-serif'
+  c.fillText('Mondo receipt', 60, 100)
+  c.fillStyle = '#888888'
+  c.font = '24px sans-serif'
+  c.fillText(new Date().toLocaleString(), 60, 140)
+  let y = 200
+  for (const b of blocks) {
+    c.fillStyle = '#888888'
+    c.font = '22px sans-serif'
+    c.fillText(b.k, 60, y)
+    y += 36
+    c.fillStyle = '#111111'
+    c.font = '26px sans-serif'
+    for (const l of b.v) {
+      c.fillText(l, 60, y)
+      y += 34
+    }
+    y += 4
+  }
+  cv.toBlob((blob) => {
+    if (!blob) return
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `mondo-receipt-${(i.date || '').slice(0, 10) || 'payment'}.png`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+  }, 'image/png')
+}
+
+function shareReceipt(i: ActivityItem) {
+  window.open(`https://wa.me/?text=${encodeURIComponent(receiptText(i))}`, '_blank', 'noopener')
+}
 const copied = ref(false)
 async function copy(text: string) {
   try {
