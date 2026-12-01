@@ -1,5 +1,5 @@
 import { requireUser } from '../utils/auth'
-import { toActivityItems, withAchActivity } from '../utils/activity'
+import { toActivityItems, withAchActivity, refreshWaitingAch } from '../utils/activity'
 import { getBalances, isUsdc } from '../utils/circle'
 import { allTransactions, allUsdcBalances } from '../utils/crosschain'
 import { getWalletRow, listAchTopups } from '../utils/db'
@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
     getBalances(wallet.circle_wallet_id),
     allTransactions(user.id, wallet),
     allUsdcBalances(user.id, wallet),
-    listAchTopups(user.id).catch(() => []), // bank top-ups are a bonus: never block the home screen
+    listAchTopups(user.id).then(refreshWaitingAch).catch(() => []), // bank top-ups are a bonus: never block the home screen
   ])
   const usdc = balances.find(isUsdc)
 

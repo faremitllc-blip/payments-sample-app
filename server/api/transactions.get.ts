@@ -1,5 +1,5 @@
 import { requireUser } from '../utils/auth'
-import { toActivityItems, withAchActivity } from '../utils/activity'
+import { toActivityItems, withAchActivity, refreshWaitingAch } from '../utils/activity'
 import { allTransactions } from '../utils/crosschain'
 import { getWalletRow, listAchTopups } from '../utils/db'
 
@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
 
   const [items, ach] = await Promise.all([
     allTransactions(user.id, wallet),
-    listAchTopups(user.id).catch(() => []),
+    listAchTopups(user.id).then(refreshWaitingAch).catch(() => []),
   ])
   return { transactions: withAchActivity(toActivityItems(items), ach) }
 })

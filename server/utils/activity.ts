@@ -1,5 +1,6 @@
 import type { CircleTransaction } from './circle'
-import type { TopupRow } from './db'
+import { updateTopupRow, type TopupRow } from './db'
+import { getTransfer, mapStatus } from './owlpay'
 
 /** The shape the screens use for one sent or received transfer. */
 export function toActivityItems(items: CircleTransaction[]) {
@@ -44,4 +45,37 @@ export function withAchActivity(chain: ChainItem[], rows: TopupRow[]) {
   const hashes = new Set(ach.map((a) => a.txHash.toLowerCase()).filter(Boolean))
   const rest = chain.filter((c) => !c.txHash || !hashes.has(String(c.txHash).toLowerCase()))
   return [...ach, ...rest].sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0))
+}
+
+/**
+ * Bank payments that are still "waiting" are re-checked with the bank service, so a payment that
+ * finished while no webhook was listening still turns Complete. At most a few are checked, each
+ * with a time limit, and any failure just leaves the row as it was: this never blocks a screen.
+ */
+export async function refreshWaitingAch(rows: TopupRow[]): Promise<TopupRow[]> {
+  const waiting = rows.filter((r) => r.status === 'waiting' && String(r.webform_id || '').startsWith('ow:')).slice(0, 5)
+  if (waiting.length === 0) return rows
+  await Promise.all(
+    waiting.map(async (r) => {
+      try {
+        const t = await Promise.race([
+          getTransfer(String(r.webform_id).slice(3)),
+          new Promise<never>((_, no) => setTimeout(() => no(new Error('slow')), 4000)),
+        ])
+        const status = mapStatus(t)
+        if (status === 'waiting') return
+        const patch = {
+          status,
+          ...(t.usdc ? { usdc_amount: t.usdc } : {}),
+          ...(t.txHash ? { usdc_tx: t.txHash } : {}),
+          ...(status === 'failed' || status === 'cancelled' ? { error: `The bank payment ended as "${t.status}"` } : {}),
+        }
+        await updateTopupRow(r.id, patch)
+        Object.assign(r, patch)
+      } catch {
+        /* leave it as it was */
+      }
+    }),
+  )
+  return rows
 }
