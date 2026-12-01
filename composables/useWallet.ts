@@ -26,6 +26,11 @@ export interface ActivityItem {
   kind?: 'ach'
   label?: string
   note?: string
+  ref?: string
+  bankAmount?: string
+  bankCurrency?: string
+  problem?: string
+  updated?: string
 }
 
 const NETWORK_NAMES: Record<string, string> = {

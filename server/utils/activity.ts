@@ -39,6 +39,11 @@ export function withAchActivity(chain: ChainItem[], rows: TopupRow[]) {
       txHash: String(r.usdc_tx || ''),
       kind: 'ach' as const,
       label: 'Bank transfer (ACH)',
+      ref: String(r.webform_id || '').replace(/^ow:/, ''),
+      bankAmount: String(r.amount),
+      bankCurrency: String(r.currency || 'USD'),
+      problem: bad ? String(r.error || '') : '',
+      updated: r.updated_at || '',
       note: done ? 'USDC added to your wallet' : bad ? 'The bank payment did not complete' : 'Waiting for your bank (1 to 3 working days)',
     }
   })
