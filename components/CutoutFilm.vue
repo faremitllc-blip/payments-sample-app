@@ -1,12 +1,13 @@
 <template>
   <div class="mo-cutout" aria-hidden="true">
     <!-- Still picture: shown first, and kept for visitors who asked for less motion. -->
-    <img class="mo-cutout-still" :class="{ gone: live }" src="/hero/mondo-cutout-poster.png" alt="" />
+    <img v-if="!motion || failed" class="mo-cutout-still" src="/hero/mondo-cutout-poster.png" alt="" />
     <canvas ref="cv" class="mo-cutout-canvas" :class="{ off: !live }" width="960" height="540" />
     <!-- The film holds the picture on the left half and a black-and-white cut-out mask on the right
          half. The page draws them together, so only the objects show and everything behind them is
          the page's own background. -->
     <!-- From 11 seconds on, the film shows our own glass cards instead of the picture's original ones. -->
+    <CoinBurst :on="burst" />
     <GlassCards :on="cards" />
     <video
       v-if="motion"
@@ -31,9 +32,12 @@ const vid = ref<HTMLVideoElement | null>(null)
 const live = ref(false)
 const motion = ref(false)
 const cards = ref(false)
-// The part of the film where the glass cards take over (seconds into the loop).
-const CARDS_FROM = 11.0
-const CARDS_TO = 14.4
+const burst = ref(false)
+const failed = ref(false)
+// The film's own scenes are the pound coin (0 to 3 s) and the euro coin (3 to 7 s). Between 7 and 11 s the page
+// shows its own coin burst, and from 10.9 s our glass cards, so every hand-over overlaps a little and fades.
+const BURST = [7.0, 11.0]
+const CARDS = [10.9, 14.5]
 let stop = () => {}
 
 const VERT = 'attribute vec2 p; varying vec2 uv; void main(){ uv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }'
@@ -48,7 +52,7 @@ void main(){
 
 function start(canvas: HTMLCanvasElement, video: HTMLVideoElement): () => void {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' })
-  if (!gl) return () => {}
+  if (!gl) { failed.value = true; return () => {} }
   const shader = (type: number, src: string) => {
     const s = gl.createShader(type)!
     gl.shaderSource(s, src)
@@ -59,7 +63,7 @@ function start(canvas: HTMLCanvasElement, video: HTMLVideoElement): () => void {
   gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT))
   gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG))
   gl.linkProgram(prog)
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return () => {}
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { failed.value = true; return () => {} }
   gl.useProgram(prog)
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
@@ -86,12 +90,17 @@ function start(canvas: HTMLCanvasElement, video: HTMLVideoElement): () => void {
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
       live.value = true
-      const on = video.currentTime >= CARDS_FROM && video.currentTime < CARDS_TO
-      if (on !== cards.value) cards.value = on
+      const t = video.currentTime
+      const b = t >= BURST[0] && t < BURST[1]
+      const c = t >= CARDS[0] && t < CARDS[1]
+      if (b !== burst.value) burst.value = b
+      if (c !== cards.value) cards.value = c
     } catch {
       alive = false
       live.value = false
       cards.value = false
+      burst.value = false
+      failed.value = true
     }
   }
   const schedule = () => {
@@ -102,7 +111,7 @@ function start(canvas: HTMLCanvasElement, video: HTMLVideoElement): () => void {
   }
   const go = () => { video.muted = true; video.play().catch(() => {}) }
   const onVisible = () => (document.hidden ? video.pause() : go())
-  const onLost = (e: Event) => { e.preventDefault(); alive = false; live.value = false }
+  const onLost = (e: Event) => { e.preventDefault(); alive = false; live.value = false; burst.value = false; cards.value = false; failed.value = true }
   video.addEventListener('loadeddata', draw)
   video.addEventListener('seeked', draw)
   canvas.addEventListener('webglcontextlost', onLost)
