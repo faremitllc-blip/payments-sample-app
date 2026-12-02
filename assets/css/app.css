@@ -2586,15 +2586,26 @@ html[data-mo-theme='light'] .fm .fm-band {
 /* Landing hero: a living gradient fills the whole card, and the film's objects (cut out of their
    own scenes) float on it, so there is no video edge anywhere. */
 .mo-vhero {
-  position: relative; margin-top: 18px; border-radius: 30px; overflow: hidden; isolation: isolate;
+  --e: 90px; --f: 280px; /* how far the glow reaches past the hero, and how long its soft edge is */
+  position: relative; margin-top: 18px; isolation: isolate;
   min-height: clamp(440px, 44vw, 580px); display: flex; align-items: center; justify-content: flex-end;
-  background: #0a0d2b; box-shadow: 0 28px 70px rgba(14, 20, 60, 0.35);
+  background: transparent;
+}
+/* The glow and the shade under the text reach past the hero and fade to nothing at their edges, so
+   the hero melts into the page: no box, no border, no corner. */
+.mo-vhero-bg, .mo-vhero-shade {
+  /* Eased edges (not a straight ramp), so the eye finds no line where the glow stops. */
+  --mx: linear-gradient(90deg, transparent 0, rgba(0,0,0,.04) calc(var(--f) * .2), rgba(0,0,0,.2) calc(var(--f) * .45), rgba(0,0,0,.58) calc(var(--f) * .75), #000 var(--f), #000 calc(100% - var(--f)), rgba(0,0,0,.58) calc(100% - var(--f) * .75), rgba(0,0,0,.2) calc(100% - var(--f) * .45), rgba(0,0,0,.04) calc(100% - var(--f) * .2), transparent 100%);
+  --my: linear-gradient(180deg, transparent 0, rgba(0,0,0,.04) 40px, rgba(0,0,0,.2) 85px, rgba(0,0,0,.58) 140px, #000 190px, #000 calc(100% - 150px), rgba(0,0,0,.5) calc(100% - 105px), rgba(0,0,0,.16) calc(100% - 55px), transparent 100%);
+  position: absolute; inset: -100px calc(var(--e) * -1) -50px calc(var(--e) * -1);
+  -webkit-mask-image: var(--mx), var(--my); mask-image: var(--mx), var(--my);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
 }
 .mo-vhero-bg {
-  position: absolute; inset: 0; z-index: -1; overflow: hidden;
+  z-index: -1; overflow: hidden;
   background: linear-gradient(115deg, #0b1140 0%, #1d1470 45%, #3a1670 75%, #52186a 100%);
 }
-.mo-vhero-bg i { position: absolute; width: 60%; aspect-ratio: 1; border-radius: 50%; filter: blur(80px); opacity: 0.7; will-change: transform; }
+.mo-vhero-bg i { position: absolute; width: 60%; aspect-ratio: 1; border-radius: 50%; filter: blur(80px); opacity: 0.6; will-change: transform; }
 .mo-vhero-bg i:nth-child(1) { left: -8%; top: -30%; background: radial-gradient(circle, #3f8cff, transparent 68%); animation: mo-aur-a 14s ease-in-out infinite alternate; }
 .mo-vhero-bg i:nth-child(2) { left: 22%; bottom: -45%; background: radial-gradient(circle, #8a5bff, transparent 68%); animation: mo-aur-b 18s ease-in-out infinite alternate; }
 .mo-vhero-bg i:nth-child(3) { right: -12%; top: -20%; background: radial-gradient(circle, #ff5fb0, transparent 66%); animation: mo-aur-c 16s ease-in-out infinite alternate; }
@@ -2609,7 +2620,7 @@ html[data-mo-theme='light'] .fm .fm-band {
 .mo-cutout-canvas.off { opacity: 0; }
 .mo-cutout-src { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 /* Soft darkening under the text; it spreads over film and background alike. */
-.mo-vhero-shade { display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, transparent 38%, rgba(5, 8, 28, 0.5) 72%, rgba(5, 8, 28, 0.62) 100%); }
+.mo-vhero-shade { display: block; z-index: 1; pointer-events: none; background: linear-gradient(90deg, transparent 38%, rgba(5, 8, 28, 0.5) 72%, rgba(5, 8, 28, 0.62) 100%); }
 .mo-vhero-copy { position: relative; z-index: 2; width: 42%; padding: clamp(24px, 4vw, 56px) clamp(24px, 4.5vw, 64px) clamp(24px, 4vw, 56px) 0; color: #fff; }
 .mo-vhero-kicker { margin: 0 0 14px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: #ffb27a; }
 .mo-vhero-copy h1 { margin: 0; color: #fff; font-size: clamp(1.9rem, 3.5vw, 3.1rem); line-height: 1.07; max-width: 14ch; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35); }
@@ -2619,10 +2630,10 @@ html[data-mo-theme='light'] .fm .fm-band {
 .mo-vhero-ghost, .mo-vhero-ghost .v-btn__content { color: #fff !important; }
 .mo-vhero-ghost { border-color: rgba(255, 255, 255, 0.7) !important; }
 @media (max-width: 860px) {
-  .mo-vhero { flex-direction: column; justify-content: flex-start; align-items: stretch; border-radius: 22px; min-height: 0; }
-  .mo-vhero-video { position: relative; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+  .mo-vhero { --e: 18px; --f: 90px; flex-direction: column; justify-content: flex-start; align-items: stretch; min-height: 0; }
+  .mo-vhero-video { position: relative; width: 100%; height: auto; aspect-ratio: 16 / 11; }
   .mo-vhero-shade { background: linear-gradient(180deg, transparent 30%, rgba(5, 8, 28, 0.55) 62%, rgba(5, 8, 28, 0.66) 100%); }
-  .mo-vhero-copy { width: 100%; padding: 0 22px 28px; margin-top: -34px; }
+  .mo-vhero-copy { width: 100%; padding: 0 22px 28px; margin-top: 0; }
   .mo-vhero-copy h1 { max-width: 16ch; }
 }
 @media (prefers-reduced-motion: reduce) { .mo-vhero-bg i { animation: none; } }
@@ -2636,3 +2647,15 @@ html[data-mo-theme='light'] .fm .fm-band {
 .mo-tx-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem !important; }
 .mo-rcpt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--fm-line); }
 @media print { .v-overlay-container { display: none !important; } }
+
+/* Light mode: a soft pastel hero with dark text, so it melts into the pale page instead of sitting on it as a dark patch. */
+html[data-mo-theme='light'] .mo-vhero-bg { background: linear-gradient(115deg, #dde8ff 0%, #e6e2ff 50%, #f5e3f4 100%); }
+html[data-mo-theme='light'] .mo-vhero-bg i { opacity: 0.5; }
+html[data-mo-theme='light'] .mo-vhero-shade { display: none; }
+html[data-mo-theme='light'] .mo-vhero-copy, html[data-mo-theme='light'] .mo-vhero-copy h1 { color: #0c1445; text-shadow: none; }
+html[data-mo-theme='light'] .mo-vhero-kicker { color: #c75a1c; }
+html[data-mo-theme='light'] .mo-vhero-lede { color: #38426e; }
+html[data-mo-theme='light'] .mo-vhero-notice { color: #5a648c; }
+html[data-mo-theme='light'] .mo-vhero-ghost, html[data-mo-theme='light'] .mo-vhero-ghost .v-btn__content { color: #0c1445 !important; }
+html[data-mo-theme='light'] .mo-vhero-ghost { border-color: rgba(12, 20, 69, 0.4) !important; }
+html[data-mo-theme='light'] .gc { background: radial-gradient(120% 90% at 8% 0%, rgba(255, 255, 255, 0.35), transparent 55%), linear-gradient(135deg, rgba(58, 84, 214, 0.62), rgba(118, 72, 222, 0.42)); }
