@@ -4,7 +4,7 @@
       <img class="cb-hero" src="/usdc-coin.png" alt="" />
       <div v-for="c in coins" :key="c.i" class="cb-x" :style="c.style">
         <div class="cb-y">
-          <img class="cb-img" :src="c.src" alt="" />
+          <img class="cb-img" :src="c.src" alt="" @error="fallback" />
         </div>
       </div>
     </div>
@@ -16,6 +16,11 @@
 // pictures moved by CSS, so the edges are always sharp. Every time `on` turns true the burst starts over.
 const props = defineProps({ on: { type: Boolean, default: false } })
 const run = ref(0)
+// If a coin picture is missing, show the USDC coin instead of a broken-image box.
+function fallback(e: Event) {
+  const img = e.target as HTMLImageElement
+  if (!img.src.endsWith('/usdc-coin.png')) img.src = '/usdc-coin.png'
+}
 watch(() => props.on, (v) => { if (v) run.value++ })
 
 // A fixed "random" sequence so every visit sees the same, well-spaced burst.
