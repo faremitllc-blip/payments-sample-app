@@ -2583,28 +2583,31 @@ html[data-mo-theme='light'] .fm .fm-band {
   scroll-margin-top: 88px;
 }
 
-/* Landing hero: the film fills the left side and fades into a living background that takes its
-   colours from the film's own edge (set by the page script), so there is no visible border. */
+/* Landing hero: a living gradient fills the whole card, and the film's objects (cut out of their
+   own scenes) float on it, so there is no video edge anywhere. */
 .mo-vhero {
   position: relative; margin-top: 18px; border-radius: 30px; overflow: hidden; isolation: isolate;
   min-height: clamp(440px, 44vw, 580px); display: flex; align-items: center; justify-content: flex-end;
   background: #0a0d2b; box-shadow: 0 28px 70px rgba(14, 20, 60, 0.35);
 }
 .mo-vhero-bg {
-  --c1: rgb(28, 18, 80); --c2: rgb(42, 16, 96); --c3: rgb(74, 26, 90);
   position: absolute; inset: 0; z-index: -1; overflow: hidden;
-  background: linear-gradient(180deg, var(--c1), var(--c2), var(--c3));
+  background: linear-gradient(115deg, #0b1140 0%, #1d1470 45%, #3a1670 75%, #52186a 100%);
 }
-.mo-vhero-bg i { position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; filter: blur(70px); opacity: 0.75; will-change: transform; }
-.mo-vhero-bg i:nth-child(1) { right: -10%; top: -30%; background: radial-gradient(circle, color-mix(in srgb, var(--c1) 55%, #6b7bff), transparent 68%); animation: mo-aur-a 13s ease-in-out infinite alternate; }
-.mo-vhero-bg i:nth-child(2) { right: 0%; bottom: -40%; background: radial-gradient(circle, color-mix(in srgb, var(--c3) 55%, #ff4fb0), transparent 68%); animation: mo-aur-b 17s ease-in-out infinite alternate; }
-@keyframes mo-aur-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(-18%, 22%, 0) scale(1.25); } }
-@keyframes mo-aur-b { from { transform: translate3d(0, 0, 0) scale(1.1); } to { transform: translate3d(-24%, -18%, 0) scale(0.9); } }
-.mo-vhero-video {
-  position: absolute; left: 0; top: 0; width: 62%; height: 100%; object-fit: cover; z-index: 0;
-  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 38%, rgba(0, 0, 0, 0.55) 70%, transparent 100%);
-  mask-image: linear-gradient(90deg, #000 0%, #000 38%, rgba(0, 0, 0, 0.55) 70%, transparent 100%);
-}
+.mo-vhero-bg i { position: absolute; width: 60%; aspect-ratio: 1; border-radius: 50%; filter: blur(80px); opacity: 0.7; will-change: transform; }
+.mo-vhero-bg i:nth-child(1) { left: -8%; top: -30%; background: radial-gradient(circle, #3f8cff, transparent 68%); animation: mo-aur-a 14s ease-in-out infinite alternate; }
+.mo-vhero-bg i:nth-child(2) { left: 22%; bottom: -45%; background: radial-gradient(circle, #8a5bff, transparent 68%); animation: mo-aur-b 18s ease-in-out infinite alternate; }
+.mo-vhero-bg i:nth-child(3) { right: -12%; top: -20%; background: radial-gradient(circle, #ff5fb0, transparent 66%); animation: mo-aur-c 16s ease-in-out infinite alternate; }
+@keyframes mo-aur-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(22%, 18%, 0) scale(1.2); } }
+@keyframes mo-aur-b { from { transform: translate3d(0, 0, 0) scale(1.1); } to { transform: translate3d(-20%, -16%, 0) scale(0.9); } }
+@keyframes mo-aur-c { from { transform: translate3d(0, 0, 0) scale(0.95); } to { transform: translate3d(-24%, 24%, 0) scale(1.2); } }
+.mo-vhero-video { position: absolute; left: 0; top: 0; width: 60%; height: 100%; z-index: 0; }
+.mo-cutout { position: absolute; inset: 0; }
+.mo-cutout-still, .mo-cutout-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center; transform: scale(1.15); transform-origin: 40% 52%; }
+.mo-cutout-still { transition: opacity 0.3s; }
+.mo-cutout-still.gone { opacity: 0; }
+.mo-cutout-canvas.off { opacity: 0; }
+.mo-cutout-src { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 /* Soft darkening under the text; it spreads over film and background alike. */
 .mo-vhero-shade { display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, transparent 38%, rgba(5, 8, 28, 0.5) 72%, rgba(5, 8, 28, 0.62) 100%); }
 .mo-vhero-copy { position: relative; z-index: 2; width: 42%; padding: clamp(24px, 4vw, 56px) clamp(24px, 4.5vw, 64px) clamp(24px, 4vw, 56px) 0; color: #fff; }
@@ -2617,12 +2620,7 @@ html[data-mo-theme='light'] .fm .fm-band {
 .mo-vhero-ghost { border-color: rgba(255, 255, 255, 0.7) !important; }
 @media (max-width: 860px) {
   .mo-vhero { flex-direction: column; justify-content: flex-start; align-items: stretch; border-radius: 22px; min-height: 0; }
-  .mo-vhero-bg { background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3)); }
-  .mo-vhero-video {
-    position: relative; width: 100%; height: auto; aspect-ratio: 16 / 9;
-    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 55%, rgba(0, 0, 0, 0.5) 80%, transparent 100%);
-    mask-image: linear-gradient(180deg, #000 0%, #000 55%, rgba(0, 0, 0, 0.5) 80%, transparent 100%);
-  }
+  .mo-vhero-video { position: relative; width: 100%; height: auto; aspect-ratio: 16 / 9; }
   .mo-vhero-shade { background: linear-gradient(180deg, transparent 30%, rgba(5, 8, 28, 0.55) 62%, rgba(5, 8, 28, 0.66) 100%); }
   .mo-vhero-copy { width: 100%; padding: 0 22px 28px; margin-top: -34px; }
   .mo-vhero-copy h1 { max-width: 16ch; }
