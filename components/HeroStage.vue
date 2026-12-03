@@ -320,8 +320,8 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement, startPaus
     if (c !== cards.value) cards.value = c
     if (live) {
       if (lastT >= 0 && lastT < t) {
-        if (lastT < F1 + 0.45 && t >= F1 + 0.45) chipAt('gbp', 'eur')
-        if (lastT < F2 + 0.45 && t >= F2 + 0.45) chipAt('eur', 'usdc')
+        
+        
       }
     }
     lastT = t

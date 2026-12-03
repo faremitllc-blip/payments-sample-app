@@ -2,7 +2,7 @@
   <section class="mo-cw" aria-labelledby="mo-cw-title">
     <div v-if="mode !== '2d'" class="mo-cw-wrap">
       <div ref="stage" class="mo-cw-stage" role="img"
-        aria-label="Glossy euro, pound and dollar coins tumble along a glowing path from a bank grid on the left, through a gate, to a blockchain lattice on the right, changing currency as they pass.">
+        aria-label="Glossy coins in many currencies, such as euro, pound, shilling, yuan, rupee and naira, tumble along a glowing path from a bank grid on the left, through a gate, to a blockchain lattice on the right, turning into USDC as they pass.">
         <canvas ref="cv" class="mo-cw-canvas" aria-hidden="true" />
         <div class="mo-cw-copy">
           <p class="mo-cw-kicker">The new era of money</p>
@@ -64,14 +64,21 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => stop?.())
 
-type Cur = 'eur' | 'usdc' | 'gbp'
-const SYM: Record<Cur, string> = { eur: '€', usdc: '$', gbp: '£' }
-const NAME: Record<Cur, string> = { eur: 'EUR', usdc: 'USDC', gbp: 'GBP' }
+type Cur = 'usdc' | 'eur' | 'gbp' | 'kes' | 'cny' | 'inr' | 'ngn' | 'aed' | 'zar'
+const SYM: Record<Cur, string> = { usdc: '$', eur: '€', gbp: '£', kes: 'KSh', cny: '¥', inr: '₹', ngn: '₦', aed: 'Dh', zar: 'R' }
 const PAL: Record<Cur, { a: string; b: string; rim: number }> = {
-  eur: { a: '#ffd966', b: '#d98d12', rim: 0xf0b429 },
   usdc: { a: '#4fc3ff', b: '#1565d8', rim: 0x2f7bff },
+  eur: { a: '#ffd966', b: '#d98d12', rim: 0xf0b429 },
   gbp: { a: '#ff8a6b', b: '#cf3322', rim: 0xff5a3c },
+  kes: { a: '#9be86a', b: '#2f8f22', rim: 0x5bd13a },
+  cny: { a: '#ff6f8e', b: '#b3123f', rim: 0xe0245e },
+  inr: { a: '#c49bff', b: '#6a2fd0', rim: 0x8f5bff },
+  ngn: { a: '#43e3c4', b: '#0a8f7a', rim: 0x19c9a8 },
+  aed: { a: '#ff93d6', b: '#c0287f', rim: 0xff4fb0 },
+  zar: { a: '#ffae5c', b: '#d9561a', rim: 0xff7a2a },
 }
+// Currencies a coin can arrive as or leave as (USDC is always the middle step).
+const FIAT: Cur[] = ['eur', 'kes', 'gbp', 'cny', 'inr', 'ngn', 'aed', 'zar']
 const KEYS: [number, number][] = [[0, -1.2], [0.4, -0.6], [0.5, 0], [0.6, 1], [0.9, 2], [1, 2.35]]
 function halfTurns(p: number) {
   for (let i = 1; i < KEYS.length; i++) if (p <= KEYS[i][0]) {
@@ -204,18 +211,18 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
 
   // --- coin faces
   const faceTex: Record<Cur, any> = {} as any
-  ;(['eur', 'usdc', 'gbp'] as Cur[]).forEach((k) => {
-    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d')!
+  ;(Object.keys(PAL) as Cur[]).forEach((k) => {
+    const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d')!; x.scale(2, 2)
     const g = x.createRadialGradient(200, 170, 20, 256, 256, 290); g.addColorStop(0, PAL[k].a); g.addColorStop(1, PAL[k].b)
     x.fillStyle = g; x.fillRect(0, 0, 512, 512)
     x.strokeStyle = 'rgba(255,255,255,0.95)'; x.lineWidth = 22; x.beginPath(); x.arc(256, 256, 190, 0, Math.PI * 2); x.stroke()
     x.strokeStyle = 'rgba(0,0,0,0.12)'; x.lineWidth = 6; x.beginPath(); x.arc(256, 256, 214, 0, Math.PI * 2); x.stroke()
     x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,0.35)'; x.shadowBlur = 14; x.shadowOffsetY = 6
-    x.font = '700 280px system-ui, "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'
+    const L = SYM[k].length; x.font = `700 ${L >= 3 ? 124 : L === 2 ? 176 : 280}px system-ui, "Helvetica Neue", Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'
     x.fillText(SYM[k], 256, 276)
     const sh = x.createLinearGradient(0, 0, 512, 512); sh.addColorStop(0.15, 'rgba(255,255,255,0)'); sh.addColorStop(0.35, 'rgba(255,255,255,0.28)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)')
     x.shadowColor = 'transparent'; x.fillStyle = sh; x.fillRect(0, 0, 512, 512)
-    const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; faceTex[k] = t
+    const t = new THREE.CanvasTexture(c); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.SRGBColorSpace; faceTex[k] = t
   })
 
   const portrait = host.clientWidth < 640
@@ -224,7 +231,7 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
   const coins: CoinObj[] = []
   const cn = portrait ? 5 : 6
   for (let i = 0; i < cn; i++) {
-    const fiat: Cur = i % 2 ? 'gbp' : 'eur'
+    const fiat: Cur = FIAT[i % FIAT.length]
     const sideM = new THREE.MeshStandardMaterial({ color: PAL[fiat].rim, metalness: 1, roughness: 0.22 })
     const capM = [0, 1].map(() => new THREE.MeshStandardMaterial({ map: faceTex[fiat], metalness: 0.2, roughness: 0.3, envMapIntensity: 0.9 }))
     const body = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.16, 72, 1, true), sideM)
@@ -242,7 +249,7 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
     scene.add(outer)
     const trail = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: PAL[fiat].rim, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }))
     trail.scale.set(3.2, 0.5, 1); scene.add(trail)
-    coins.push({ trail, outer, mid, inner, sideM, capM, rim: [rim, rim2], fiat, other: fiat === 'eur' ? 'gbp' : 'eur', offset: i / cn, face: null } as any)
+    coins.push({ trail, outer, mid, inner, sideM, capM, rim: [rim, rim2], fiat, other: FIAT[(i + 3) % FIAT.length], cycle: 0, offset: i / cn, idx: i, face: null } as any)
   }
   const setFace = (c: any, f: Cur) => {
     c.face = f; c.sideM.color.setHex(PAL[f].rim); c.capM.forEach((m: any) => { m.map = faceTex[f]; m.needsUpdate = true })
@@ -251,7 +258,7 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
 
   // --- DOM chips on every exchange
   const chip = (v: any, from: Cur, to: Cur) => {
-    if (host.querySelectorAll('.mo-cw-chip').length > 3) return
+    return // exchange labels removed on request
     const p = v.clone().project(camera)
     const d = document.createElement('span'); d.className = 'mo-cw-chip'
     d.textContent = `${SYM[from]} ${NAME[from]} → ${SYM[to]} ${NAME[to]}`
@@ -298,6 +305,9 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
     camera.position.x = mx * 0.9; camera.position.y = 1.9 - my * 0.35; camera.lookAt(0, 1.25, 0)
 
     coins.forEach((c: any) => {
+      const ph = (now - t0) / PERIOD + c.offset
+      const cyc = Math.floor(ph)
+      if (cyc !== c.cycle) { c.cycle = cyc; const n = FIAT.length; c.fiat = FIAT[(((cyc * 2 + c.idx) % n) + n) % n]; c.other = FIAT[(FIAT.indexOf(c.fiat) + 3 + (cyc % 3)) % n] }
       const p = (((now - t0) / PERIOD + c.offset) % 1 + 1) % 1
       const pp = 0.035 + p * 0.93
       at(pp, tmp); at(Math.min(0.999, pp + 0.004), tan); tan.sub(tmp)
