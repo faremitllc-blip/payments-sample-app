@@ -176,10 +176,10 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
 
   // --- the gate
   const gate = new THREE.Group(); gate.position.set(0, 0.45, 0); scene.add(gate)
-  const ringA = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.05, 16, 120), new THREE.MeshBasicMaterial({ color: 0xbfe6ff, fog: false }))
-  const ringB = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.035, 16, 120), new THREE.MeshBasicMaterial({ color: 0xffa24a, fog: false }))
+  const ringA = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.06, 16, 140), new THREE.MeshBasicMaterial({ color: 0xbfe6ff, fog: false }))
+  const ringB = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.04, 16, 140), new THREE.MeshBasicMaterial({ color: 0xffa24a, fog: false }))
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x7fb8ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }))
-  halo.scale.set(5, 5, 1)
+  halo.scale.set(6.6, 6.6, 1)
   gate.add(ringA, ringB, halo)
   gate.rotation.y = Math.PI / 2.3 // ring seen at an angle, coins pass through its opening
 
@@ -308,15 +308,19 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
         if (prev) { chip(tmp, prev, face); burst(tmp.x, tmp.y + R * 0.9, tmp.z); const w = waves.find((x: any) => x.userData.t >= 1); if (w) { w.userData.t = 0; w.userData.tint = PAL[face].rim } }
       }
       const hop = Math.abs(Math.sin(p * Math.PI * 7)) * 0.32
-      c.outer.position.set(tmp.x, tmp.y + R * 0.9 + hop, tmp.z)
-      c.outer.rotation.z = Math.atan2(tan.y, tan.x)
-      c.mid.rotation.y = Math.sin(p * 9) * 0.25
+      // Approaching the gate (near = 0..1): the coin settles onto the gate's centre line, stops hopping, shrinks a little and
+      // turns to face along its travel, so it slides through the opening instead of brushing the rings.
+      const near = 1 - Math.min(1, Math.abs(p - 0.5) / 0.2)
+      const ease = near * near * (3 - 2 * near)
+      const baseY = tmp.y + R * 0.9 + hop * (1 - ease)
+      c.outer.position.set(tmp.x, baseY + (gate.position.y - baseY) * ease * 0.9, tmp.z)
+      c.outer.rotation.z = Math.atan2(tan.y, tan.x) * (1 - ease * 0.8)
+      c.mid.rotation.y = Math.sin(p * 9) * 0.25 * (1 - ease) + ease * 0.95
       c.inner.rotation.x = Math.PI * u
-      const near = 1 - Math.min(1, Math.abs(p - 0.5) / 0.18)
-      c.outer.scale.setScalar(1 + near * 0.18)
+      c.outer.scale.setScalar(1 - ease * 0.16)
       // motion streak behind the coin
       c.trail.position.set(tmp.x - tan.x * 18, tmp.y + R * 0.9 + hop - tan.y * 18, tmp.z - 0.05)
-      c.trail.material.color.setHex(PAL[face].rim); c.trail.material.opacity = 0.5 + near * 0.35
+      c.trail.material.color.setHex(PAL[face].rim); c.trail.material.opacity = 0.5 + ease * 0.35
     })
 
     for (let i = 0; i < SN; i++) if (sLife[i] > 0) {
