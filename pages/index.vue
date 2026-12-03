@@ -1,11 +1,11 @@
 <template>
   <div class="mo-landing">
     <div class="fm-wrap">
-      <section class="mo-vhero" aria-label="Mondo">
+      <section class="mo-vhero" :class="{ paused: heroPaused }" aria-label="Mondo">
         <!-- Living background behind the whole hero. The film's objects float on it. -->
         <div class="mo-vhero-bg" aria-hidden="true"><i /><i /><i /></div>
         <!-- The film: only the objects are drawn (coins, cards, phone); everything behind them is the living background. -->
-        <CutoutFilm class="mo-vhero-video" />
+        <HeroStage class="mo-vhero-video" @paused="heroPaused = $event" />
         <div class="mo-vhero-shade" aria-hidden="true" />
 
         <div class="mo-vhero-copy">
@@ -129,7 +129,8 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: 'app' })
-useHead({ title: 'Bank accounts and USDC' })
+const heroPaused = ref(false)
+useHead({ title: 'Bank accounts and USDC', link: [{ rel: 'preload', as: 'image', href: '/gbp-coin.png' }] })
 
 const { session, load } = useAuth()
 const { mode, loadMode } = useAppMode()

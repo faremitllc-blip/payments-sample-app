@@ -2659,3 +2659,6 @@ html[data-mo-theme='light'] .mo-vhero-notice { color: #5a648c; }
 html[data-mo-theme='light'] .mo-vhero-ghost, html[data-mo-theme='light'] .mo-vhero-ghost .v-btn__content { color: #0c1445 !important; }
 html[data-mo-theme='light'] .mo-vhero-ghost { border-color: rgba(12, 20, 69, 0.4) !important; }
 html[data-mo-theme='light'] .gc { background: radial-gradient(120% 90% at 8% 0%, rgba(255, 255, 255, 0.35), transparent 55%), linear-gradient(135deg, rgba(58, 84, 214, 0.62), rgba(118, 72, 222, 0.42)); }
+
+/* Hero pause control: freezes the background glow together with the scene (WCAG 2.2.2). */
+.mo-vhero.paused .mo-vhero-bg i { animation-play-state: paused; }
