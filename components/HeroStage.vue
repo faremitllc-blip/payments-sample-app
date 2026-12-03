@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="hs" :class="{ ready, paused }">
+  <div ref="root" class="hs" :class="{ ready, paused, failed }">
     <!-- Shown at once (fast first paint), then handed over to the live scene. -->
     <img class="hs-still" :class="{ gone: ready }" src="/gbp-coin.png" width="256" height="256" alt="" fetchpriority="high" decoding="async" />
     <canvas ref="cv" class="hs-canvas" aria-hidden="true" />
@@ -29,6 +29,7 @@ const emit = defineEmits<{ (e: 'paused', v: boolean): void }>()
 const root = ref<HTMLElement | null>(null)
 const cv = ref<HTMLCanvasElement | null>(null)
 const ready = ref(false)
+const failed = ref(false)
 const paused = ref(false)
 const cards = ref(false)
 const chip = ref<{ text: string; x: number; key: number } | null>(null)
@@ -36,9 +37,11 @@ const chip = ref<{ text: string; x: number; key: number } | null>(null)
 const PAUSE_KEY = 'mondo-hero-paused'
 let api: { setPaused: (v: boolean) => void; stop: () => void } | null = null
 
+let boot: ((startPaused: boolean) => Promise<void>) | null = null
 function toggle() {
   paused.value = !paused.value
-  api?.setPaused(paused.value)
+  if (api) api.setPaused(paused.value)
+  else if (!paused.value && boot) boot(false)   // the scene never started: try again when asked to play
   emit('paused', paused.value)
   try { localStorage.setItem(PAUSE_KEY, paused.value ? '1' : '0') } catch { /* private window */ }
 }
@@ -93,12 +96,19 @@ onMounted(async () => {
     const go = () => import(/* @vite-ignore */ url).then(resolve, reject)
     ;(window as any).requestIdleCallback ? (window as any).requestIdleCallback(go, { timeout: 1200 }) : setTimeout(go, 400)
   })
-  try {
-    const THREE: any = await lib
-    api = run(THREE, el, canvas, startPaused)
-  } catch (e) {
-    console.warn('Hero scene unavailable', e)
+  let THREE: any = null
+  boot = async (sp: boolean) => {
+    try {
+      THREE = THREE || (await lib)
+      api?.stop(); api = null
+      api = run(THREE, el, canvas, sp)
+      failed.value = false
+    } catch (e) {
+      failed.value = true
+      console.error('Mondo hero scene failed to start:', e)
+    }
   }
+  await boot(startPaused)
 })
 onBeforeUnmount(() => api?.stop())
 
@@ -366,6 +376,9 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement, startPaus
   filter: drop-shadow(0 12px 22px rgba(5, 10, 50, 0.45)); transition: opacity 0.6s ease;
 }
 .hs-still.gone { opacity: 0; }
+/* If the 3D scene can't start, the coin still moves a little rather than sitting dead. */
+.hs.failed:not(.paused) .hs-still { animation: hs-bob 4s ease-in-out infinite; }
+@keyframes hs-bob { 0%,100% { transform: translate(-50%, -50%) rotate(-4deg); } 50% { transform: translate(-50%, -56%) rotate(4deg); } }
 
 /* The "pound to euro" label that appears at each flip. Enters slowly, leaves faster (entering motion gets the longer time). */
 .hs-chip {
