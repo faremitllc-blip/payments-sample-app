@@ -138,7 +138,7 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement, startPaus
   scene.add(new THREE.HemisphereLight(0x9ec5ff, 0x1a1030, 0.55))
   const key = new THREE.DirectionalLight(0xfff1dd, 2.3); key.position.set(-4, 6, 9); scene.add(key)
 
-  // Soft glow picture, used for the halo behind the coin and for sparkles.
+  // Soft glow picture, used for sparkles.
   const glowTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!
     const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)')
@@ -185,8 +185,6 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement, startPaus
     bigCap.forEach((m) => { m.map = faceTex[f]; m.needsUpdate = true })
     bigSide.color.setHex(PAL[f].rim); bigRimMat.color.setHex(PAL[f].rim)
   }
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: PAL.gbp.rim, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }))
-  halo.scale.set(7.2, 7.2, 1); halo.position.z = -0.6; coinRoot.add(halo)
   const wave = new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }))
   coinRoot.add(wave)
 
@@ -220,8 +218,12 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement, startPaus
   ;(['usdc', 'eur', 'gbp'] as Cur[]).forEach((cur) => {
     const geo = new THREE.CylinderGeometry(0.36, 0.36, 0.08, 48, 1)
     const side = new THREE.MeshStandardMaterial({ color: PAL[cur].rim, metalness: 1, roughness: 0.22 })
-    const cap = new THREE.MeshStandardMaterial({ map: faceTex[cur], metalness: 0.2, roughness: 0.3, envMapIntensity: 0.9 })
-    const mesh = new THREE.InstancedMesh(geo, [side, cap, cap], Math.max(1, counts[cur]))
+    // A cylinder maps each flat end sideways (and the underside the other way round), so each end gets its own turned copy of the
+    // picture. That makes the symbol upright and un-mirrored on both faces.
+    const turned = (r: number) => { const t = faceTex[cur].clone(); t.center.set(0.5, 0.5); t.rotation = r; t.needsUpdate = true; return t }
+    const cap = new THREE.MeshStandardMaterial({ map: turned(Math.PI / 2), metalness: 0.2, roughness: 0.3, envMapIntensity: 0.9 })
+    const capB = new THREE.MeshStandardMaterial({ map: turned(-Math.PI / 2), metalness: 0.2, roughness: 0.3, envMapIntensity: 0.9 })
+    const mesh = new THREE.InstancedMesh(geo, [side, cap, capB], Math.max(1, counts[cur]))
     mesh.frustumCulled = false; scene.add(mesh)
     groups[cur] = { mesh, items: [] }
   })
@@ -283,9 +285,7 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement, startPaus
     coinTilt.rotation.set(py * 0.22 + Math.sin(t * 0.7) * 0.05, px * 0.3 + sway * (1 - Math.min(1, Math.abs(flipRot) * 2)), Math.sin(t * 0.8) * 0.04)
     coinFlip.rotation.y = flipRot + (1 - enter) * -Math.PI * 1.1
 
-    // halo colour follows the currency; a ring and sparkles at each flip
-    halo.material.color.setHex(PAL[face].rim)
-    halo.material.opacity = (0.42 + Math.sin(t * 2) * 0.08) * (1 - exit)
+    // a ring and sparkles at each flip
     const flipAge = t >= F2 ? t - (F2 + FLIP / 2) : t >= F1 ? t - (F1 + FLIP / 2) : -1
     const flipTo: Cur = t >= F2 ? 'usdc' : 'eur'
     if (flipAge >= 0 && flipAge < 1.1) {
