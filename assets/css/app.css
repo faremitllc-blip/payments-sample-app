@@ -65,6 +65,8 @@
 }
 
 .fm-topbar {
+  position: relative;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2506,8 +2508,29 @@ html[data-mo-theme='dark'] .fm.v-application {
 }
 
 .mo-theme-toggle {
-  margin-right: 4px;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  margin-right: 6px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  color: #0c1445;
+  background: rgba(12, 20, 69, 0.06);
+  border: 1px solid rgba(12, 20, 69, 0.18);
+  transition: background 0.25s, border-color 0.25s, transform 0.2s;
 }
+.mo-theme-toggle:hover { background: rgba(12, 20, 69, 0.12); transform: scale(1.06); }
+.mo-theme-toggle:focus-visible { outline: 3px solid #5b8cff; outline-offset: 3px; }
+.mo-theme-toggle svg { grid-area: 1 / 1; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1), opacity 0.3s; }
+/* light mode shows the moon (tap for dark); dark mode shows the sun (tap for light) */
+.mo-theme-toggle .mo-tt-sun { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+.mo-theme-toggle.dark .mo-tt-sun { opacity: 1; transform: none; }
+.mo-theme-toggle.dark .mo-tt-moon { opacity: 0; transform: rotate(90deg) scale(0.5); }
+html[data-mo-theme='dark'] .mo-theme-toggle { color: #ffd98a; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.28); }
+html[data-mo-theme='dark'] .mo-theme-toggle:hover { background: rgba(255, 255, 255, 0.16); }
+@media (prefers-reduced-motion: reduce) { .mo-theme-toggle, .mo-theme-toggle svg { transition: none; } }
 
 html[data-mo-theme='dark'] .fm .fm-tile {
   background: rgba(255, 255, 255, 0.04);
@@ -2598,6 +2621,7 @@ html[data-mo-theme='light'] .fm .fm-band {
   --mx: linear-gradient(90deg, transparent 0, rgba(0,0,0,.04) calc(var(--f) * .2), rgba(0,0,0,.2) calc(var(--f) * .45), rgba(0,0,0,.58) calc(var(--f) * .75), #000 var(--f), #000 calc(100% - var(--f)), rgba(0,0,0,.58) calc(100% - var(--f) * .75), rgba(0,0,0,.2) calc(100% - var(--f) * .45), rgba(0,0,0,.04) calc(100% - var(--f) * .2), transparent 100%);
   --my: linear-gradient(180deg, transparent 0, rgba(0,0,0,.04) 40px, rgba(0,0,0,.2) 85px, rgba(0,0,0,.58) 140px, #000 190px, #000 calc(100% - 150px), rgba(0,0,0,.5) calc(100% - 105px), rgba(0,0,0,.16) calc(100% - 55px), transparent 100%);
   position: absolute; inset: -100px calc(var(--e) * -1) -50px calc(var(--e) * -1);
+  pointer-events: none;
   -webkit-mask-image: var(--mx), var(--my); mask-image: var(--mx), var(--my);
   -webkit-mask-composite: source-in; mask-composite: intersect;
 }

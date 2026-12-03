@@ -8,19 +8,25 @@
         </NuxtLink>
 
         <nav class="fm-nav" aria-label="Main">
-          <v-btn
+          <button
             v-if="onLanding"
-            icon
-            variant="text"
-            color="secondary"
+            type="button"
             class="mo-theme-toggle"
+            :class="theme"
+            role="switch"
+            :aria-checked="theme === 'dark'"
             :aria-label="theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+            :title="theme === 'dark' ? 'Light mode' : 'Dark mode'"
             @click="toggle"
           >
-            <v-icon>
-              {{ theme === 'dark' ? 'mdi-white-balance-sunny' : 'mdi-weather-night' }}
-            </v-icon>
-          </v-btn>
+            <svg class="mo-tt-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none" />
+              <path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" />
+            </svg>
+            <svg class="mo-tt-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
+              <path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a.7.7 0 0 0-.9-.9A9.8 9.8 0 1 0 21.4 15.5a.7.7 0 0 0-.9-.9z" />
+            </svg>
+          </button>
           <template v-if="session">
             <v-btn variant="text" to="/wallet" color="secondary">Wallet</v-btn>
             <v-btn variant="text" to="/bank" color="secondary">Bank</v-btn>
