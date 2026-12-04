@@ -96,6 +96,10 @@
       </NuxtLink>
     </section>
 
+    <div class="fm-wrap">
+      <RailFlow />
+    </div>
+
     <section class="fm-band">
       <div class="fm-wrap">
         <h2>Three steps from sign up to sent.</h2>
