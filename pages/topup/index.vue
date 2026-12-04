@@ -34,15 +34,15 @@
       <NuxtLink v-if="euroOpen" to="/topup/euro" class="mo-card mo-top-item">
         <v-icon icon="mdi-bank-transfer" size="28" />
         <div>
-          <strong>3. Open banking (EUR)</strong>
-          <p class="mo-muted">Pay in euros straight from your bank app. No card needed.</p>
+          <strong>3. Open banking (Europe)</strong>
+          <p class="mo-muted">Pay from a European bank account, straight from your bank app. No card needed.</p>
         </div>
         <v-icon icon="mdi-chevron-right" />
       </NuxtLink>
       <div v-else class="mo-card mo-top-item mo-top-off" aria-disabled="true">
         <v-icon icon="mdi-bank-transfer" size="28" />
         <div>
-          <strong>3. Open banking (EUR)</strong>
+          <strong>3. Open banking (Europe)</strong>
           <p class="mo-muted">Coming soon.</p>
         </div>
       </div>
