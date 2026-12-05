@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto'
 import { rateLimit, requireUser } from '../../utils/auth'
 import { createTopupRow, findSaltEdgeCustomer, getProfileRow, listBankAccounts, updateTopupRow } from '../../utils/db'
-import { openBankingConfigured, siteOrigin, startPayment } from '../../utils/openbanking'
+import { openBankingConfigured, providerReport, siteOrigin, startPayment } from '../../utils/openbanking'
 
 // Starts a euro top-up from the user's own bank, using open banking. The payment
 // goes to the user's own Bridge euro account, which turns it into USDC in their
@@ -14,6 +14,12 @@ export default defineEventHandler(async (event) => {
   const max = Number(config.topupMaxEur) > 0 ? Number(config.topupMaxEur) : 50
   if (!openBankingConfigured()) {
     throw createError({ statusCode: 503, statusMessage: 'Open banking is not set up on the server yet' })
+  }
+  // If the site is switched to live but the active provider is a sandbox, stop here rather than send the customer to a pretend bank.
+  const rep = providerReport()
+  if (rep.liveSwitchOn && rep.sandbox) {
+    console.error('[open banking] live is on but the active provider is a sandbox:', rep.provider, '-', rep.reason)
+    throw createError({ statusCode: 503, statusMessage: `Live open banking is on, but ${rep.provider} is a sandbox (${rep.reason}). Check OPENBANKING_PROVIDER and the Salt Edge keys.` })
   }
   const b = (await readBody<{ amount?: unknown; provider?: unknown; country?: unknown }>(event)) || {}
   const amount = Math.round(Number(b.amount) * 100) / 100

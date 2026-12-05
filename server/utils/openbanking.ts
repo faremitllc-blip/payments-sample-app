@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { cleanCredential } from './clean'
+import { cleanCredential, isSwitchOn } from './clean'
 import { checkEuroPayment, openBankingMode, startEuroPayment, webformLink } from './finapi'
 import {
   checkSaltEdgePayment,
@@ -113,4 +113,36 @@ export function paymentLink(stored: string, origin: string): string {
   if (isSaltEdgeRef(stored)) return saltEdgeLink(stored)
   if (isTrueLayerRef(stored)) return trueLayerLink(stored, `${origin}/topup/return`)
   return webformLink(stored)
+}
+
+/**
+ * Says which provider is active, and why, without showing any secret. Used to stop a payment
+ * from quietly going to a sandbox bank when the site is meant to be live.
+ */
+export function providerReport() {
+  const config = useRuntimeConfig()
+  const chosen = cleanCredential(config.openbankingProvider).toLowerCase()
+  const provider = activeProvider()
+  const tlClient = cleanCredential(config.truelayerClientId)
+  const fiApi = String(config.finapiApiUrl || '').trim()
+  const fiWeb = String(config.finapiWebformUrl || '').trim()
+  const sandbox =
+    provider === 'truelayer' ? /^sandbox-/i.test(tlClient) : provider === 'finapi' ? !fiApi || !fiWeb || /sandbox/i.test(fiApi + fiWeb) : false
+  const reason =
+    chosen === provider ? `OPENBANKING_PROVIDER is set to ${chosen}`
+    : provider === 'saltedge' ? 'Salt Edge keys are present'
+    : !saltEdgeConfigured() ? 'Salt Edge App ID or Secret is missing, so it fell back'
+    : 'fallback'
+  return {
+    provider,
+    sandbox,
+    reason,
+    liveSwitchOn: isSwitchOn(config.allowLiveOpenBanking),
+    saltEdge: {
+      appId: cleanCredential(config.saltedgeAppId).length > 0,
+      secret: cleanCredential(config.saltedgeSecret).length > 0,
+      privateKey: String(config.saltedgePrivateKey || '').includes('PRIVATE KEY'),
+    },
+    explicitChoice: chosen || null,
+  }
 }
