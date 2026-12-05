@@ -26,14 +26,28 @@ export interface SaltEdgeCheck {
   error?: string
 }
 
+/**
+ * Reads the signing key however it was stored in Vercel: as normal PEM text, as PEM with "\n" typed in place of line breaks,
+ * with wrapping quotes, or as one line of base64 (the whole PEM file encoded), which survives any copy and paste.
+ */
+export function readPem(raw: unknown): string {
+  let pem = String(raw || '').trim()
+  if (pem.length >= 2 && /^(["'`]).*\1$/s.test(pem)) pem = pem.slice(1, -1).trim()
+  pem = pem.replace(/\\n/g, '\n')
+  if (!pem.includes('PRIVATE KEY') && /^[A-Za-z0-9+/=\s]{200,}$/.test(pem)) {
+    try {
+      const decoded = Buffer.from(pem.replace(/\s+/g, ''), 'base64').toString('utf8')
+      if (decoded.includes('PRIVATE KEY')) pem = decoded.trim()
+    } catch { /* not base64 */ }
+  }
+  return pem
+}
+
 function settings() {
   const config = useRuntimeConfig()
   const appId = cleanCredential(config.saltedgeAppId)
   const secret = cleanCredential(config.saltedgeSecret)
-  // A PEM key keeps its line breaks. Vercel may store them as \n text, so turn those back.
-  let pem = String(config.saltedgePrivateKey || '').trim()
-  if (pem.length >= 2 && /^(["'`]).*\1$/s.test(pem)) pem = pem.slice(1, -1).trim()
-  pem = pem.replace(/\\n/g, '\n')
+  const pem = readPem(config.saltedgePrivateKey)
   if (!appId || !secret) {
     throw createError({ statusCode: 503, statusMessage: 'Open banking is not set up on the server yet' })
   }

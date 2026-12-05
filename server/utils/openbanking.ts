@@ -4,6 +4,7 @@ import { checkEuroPayment, openBankingMode, startEuroPayment, webformLink } from
 import {
   checkSaltEdgePayment,
   isSaltEdgeRef,
+  readPem,
   saltEdgeConfigured,
   saltEdgeLink,
   startSaltEdgePayment,
@@ -141,7 +142,8 @@ export function providerReport() {
     saltEdge: {
       appId: cleanCredential(config.saltedgeAppId).length > 0,
       secret: cleanCredential(config.saltedgeSecret).length > 0,
-      privateKey: String(config.saltedgePrivateKey || '').includes('PRIVATE KEY'),
+      privateKey: readPem(config.saltedgePrivateKey).includes('PRIVATE KEY'),
+      keyKind: (() => { const v = String(config.saltedgePrivateKey || ''); return !v.trim() ? 'empty' : /PUBLIC KEY/.test(v) ? 'this is a PUBLIC key, use the private one' : /PRIVATE KEY/.test(readPem(v)) ? 'private key found' : 'unrecognised text' })(),
     },
     explicitChoice: chosen || null,
   }

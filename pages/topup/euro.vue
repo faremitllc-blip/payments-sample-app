@@ -12,7 +12,7 @@
       provider <b>{{ check.provider }}</b>, {{ check.sandbox ? 'SANDBOX (test banks)' : 'live' }}.
       <div>Why: {{ check.reason }}.</div>
       <div>Live switch (ALLOW_LIVE_OPENBANKING): {{ check.liveSwitchOn ? 'on' : 'OFF' }}.</div>
-      <div>Salt Edge: App ID {{ check.saltEdge.appId ? 'yes' : 'NO' }}, Secret {{ check.saltEdge.secret ? 'yes' : 'NO' }}, signing key {{ check.saltEdge.privateKey ? 'yes' : 'NO' }}.</div>
+      <div>Salt Edge: App ID {{ check.saltEdge.appId ? 'yes' : 'NO' }}, Secret {{ check.saltEdge.secret ? 'yes' : 'NO' }}, signing key {{ check.saltEdge.privateKey ? 'yes' : 'NO' }} ({{ check.saltEdge.keyKind }}).</div>
       <div v-if="check.explicitChoice">OPENBANKING_PROVIDER is set to {{ check.explicitChoice }}.</div>
     </v-alert>
     <v-alert v-else-if="checkError" type="error" variant="tonal" class="my-4">Open banking check failed: {{ checkError }}</v-alert>
