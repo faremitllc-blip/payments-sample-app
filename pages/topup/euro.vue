@@ -17,6 +17,7 @@
       <div v-if="check.fingerprint">Public key of the key in Vercel starts: <b>{{ check.fingerprint.publicKeyMarker }}</b></div>
       <div v-if="check.connection"><b>Connection test:</b> {{ check.connection.ok ? 'OK' : 'FAILED' }}. {{ check.connection.message }}</div>
       <div v-if="check.connection && check.connection.unsigned"><b>Same request without a signature:</b> {{ check.connection.unsigned.ok ? 'OK' : 'FAILED' }}. {{ check.connection.unsigned.message }}</div>
+      <div v-if="check.banks"><b>Banks Salt Edge offers this account:</b><div v-for="(v, k) in check.banks" :key="k">{{ k }}: {{ v }}</div></div>
       <div v-if="check.signing === 'off'">Signing is switched OFF (SALTEDGE_SIGNING=off).</div>
       <div v-if="check.explicitChoice">OPENBANKING_PROVIDER is set to {{ check.explicitChoice }}.</div>
     </v-alert>

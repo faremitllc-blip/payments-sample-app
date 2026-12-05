@@ -279,6 +279,26 @@ export async function testSaltEdge(): Promise<{ ok: boolean; message: string; un
   return { ...signed, unsigned }
 }
 
+/** How many banks Salt Edge offers this account per country: real ones, and in total including test banks. Read-only. */
+export async function bankCounts(): Promise<Record<string, string>> {
+  const out: Record<string, string> = {}
+  await Promise.all(
+    ['DE', 'FR', 'NL', 'SE', 'LT', 'IE', 'GB'].map(async (cc) => {
+      try {
+        const [live, all] = await Promise.all([
+          call<{ data?: any[] }>(`/providers?country_code=${cc}&per_page=100&include_pis_fields=true&include_sandboxes=false&exclude_inactive=true`, 'GET', undefined, true),
+          call<{ data?: any[] }>(`/providers?country_code=${cc}&per_page=100&include_pis_fields=true&include_sandboxes=true&exclude_inactive=true`, 'GET', undefined, true),
+        ])
+        const withPay = (r: { data?: any[] }) => (r?.data || []).filter((i) => Array.isArray(i?.payment_templates) && i.payment_templates.length > 0).length
+        out[cc] = `real banks ${live?.data?.length ?? 0} (${withPay(live)} can take payments), all incl. test banks ${all?.data?.length ?? 0}`
+      } catch (e: any) {
+        out[cc] = `error: ${String(e?.statusMessage || e?.message || '').slice(0, 120)}`
+      }
+    }),
+  )
+  return out
+}
+
 /** Partial look at the credentials, so they can be compared with the Salt Edge page without revealing them. */
 export function saltEdgeFingerprint() {
   const config = useRuntimeConfig()
