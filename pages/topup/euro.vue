@@ -6,6 +6,17 @@
       account and is turned into USDC in your wallet.
     </p>
 
+    <!-- Add ?check=1 to this page's address to see which open banking provider is running. Yes/no answers only, never a key. -->
+    <v-alert v-if="check" :type="check.sandbox ? 'warning' : 'success'" variant="tonal" class="my-4">
+      <strong>Open banking check:</strong>
+      provider <b>{{ check.provider }}</b>, {{ check.sandbox ? 'SANDBOX (test banks)' : 'live' }}.
+      <div>Why: {{ check.reason }}.</div>
+      <div>Live switch (ALLOW_LIVE_OPENBANKING): {{ check.liveSwitchOn ? 'on' : 'OFF' }}.</div>
+      <div>Salt Edge: App ID {{ check.saltEdge.appId ? 'yes' : 'NO' }}, Secret {{ check.saltEdge.secret ? 'yes' : 'NO' }}, signing key {{ check.saltEdge.privateKey ? 'yes' : 'NO' }}.</div>
+      <div v-if="check.explicitChoice">OPENBANKING_PROVIDER is set to {{ check.explicitChoice }}.</div>
+    </v-alert>
+    <v-alert v-else-if="checkError" type="error" variant="tonal" class="my-4">Open banking check failed: {{ checkError }}</v-alert>
+
     <v-alert v-if="error" type="error" variant="tonal" class="my-4" role="alert">{{ error }}</v-alert>
 
     <!-- Step 1: amount -->
@@ -157,6 +168,8 @@ const code = ref('')
 const copied = ref(false)
 const payLink = computed(() => (import.meta.client ? `${window.location.origin}/pay/${code.value}` : ''))
 const topup = ref<Topup | null>(null)
+const check = ref<any>(null)
+const checkError = ref('')
 
 interface Bank {
   code: string
@@ -291,6 +304,9 @@ async function copyLink() {
 }
 
 onMounted(async () => {
+  if (route.query.check) {
+    try { check.value = await api('/api/topup/provider') } catch (e: any) { checkError.value = errorText(e) }
+  }
   loadBanks()
   const id = String(route.query.id || '')
   if (/^[0-9a-f-]{36}$/i.test(id)) {
