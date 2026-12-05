@@ -118,6 +118,7 @@ export default defineNuxtConfig({
     saltedgeAppId: process.env.SALTEDGE_APP_ID || '',
     saltedgeSecret: process.env.SALTEDGE_SECRET || '',
     saltedgePrivateKey: process.env.SALTEDGE_PRIVATE_KEY || '',
+    saltedgeSigning: process.env.SALTEDGE_SIGNING || '',
     openbankingProvider: process.env.OPENBANKING_PROVIDER || '',
     // Card payments (getMondo). Server only.
     getmondoAccountId: process.env.GETMONDO_COMPANY_ACCOUNT_ID || '',

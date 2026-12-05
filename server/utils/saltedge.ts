@@ -43,7 +43,11 @@ export function readPem(raw: unknown): string {
   return pem
 }
 
-function settings() {
+function signingOff(): boolean {
+  return String(useRuntimeConfig().saltedgeSigning || '').trim().toLowerCase() === 'off'
+}
+
+function settings(needKey = true) {
   const config = useRuntimeConfig()
   const appId = cleanCredential(config.saltedgeAppId)
   const secret = cleanCredential(config.saltedgeSecret)
@@ -51,7 +55,7 @@ function settings() {
   if (!appId || !secret) {
     throw createError({ statusCode: 503, statusMessage: 'Open banking is not set up on the server yet' })
   }
-  if (!pem.includes('PRIVATE KEY')) {
+  if (needKey && !pem.includes('PRIVATE KEY')) {
     throw createError({ statusCode: 503, statusMessage: 'The open banking signing key is not set up on the server yet' })
   }
   // This moves real money, so it works only when ALLOW_LIVE_OPENBANKING=true is set.
@@ -94,13 +98,14 @@ function refusal(err: any): string {
   return text || 'The bank service did not accept the request'
 }
 
-async function call<T>(path: string, method: 'GET' | 'POST', payload?: unknown): Promise<T> {
-  const s = settings()
+async function call<T>(path: string, method: 'GET' | 'POST', payload?: unknown, forceUnsigned = false): Promise<T> {
+  const unsigned = forceUnsigned || signingOff()
+  const s = settings(!unsigned)
   const url = `${BASE}${path}`
   const body = payload === undefined ? '' : JSON.stringify(payload)
   const expires = String(Math.floor(Date.now() / 1000) + 60)
   // The signed text is: expiry|METHOD|full url|body, signed with the private key (RSA, SHA-256).
-  const signature = createSign('RSA-SHA256').update(`${expires}|${method}|${url}|${body}`).sign(s.pem, 'base64')
+  const signature = unsigned ? '' : createSign('RSA-SHA256').update(`${expires}|${method}|${url}|${body}`).sign(s.pem, 'base64')
   try {
     return await $fetch<T>(url, {
       method,
@@ -109,8 +114,7 @@ async function call<T>(path: string, method: 'GET' | 'POST', payload?: unknown):
         'Content-Type': 'application/json',
         'App-id': s.appId,
         Secret: s.secret,
-        'Expires-at': expires,
-        Signature: signature,
+        ...(unsigned ? {} : { 'Expires-at': expires, Signature: signature }),
       },
       body: body || undefined,
       timeout: 20_000,
@@ -259,15 +263,20 @@ const PAYABLE = new Set(['SEPA', 'SEPA_INSTANT', 'SEPA_INSTANT_OR_SEPA'])
 
 /** Banks in a country that can take a euro (SEPA) payment, from Salt Edge. Kept for an hour. */
 /** A read-only lookup that proves the App ID, Secret and signing key are accepted. It creates nothing and moves no money. */
-export async function testSaltEdge(): Promise<{ ok: boolean; message: string }> {
-  try {
-    const res = await call<{ data?: any[] }>('/providers?country_code=DE&per_page=1&include_sandboxes=false', 'GET')
-    return { ok: true, message: `Salt Edge accepted the keys (${Array.isArray(res?.data) ? res.data.length : 0} bank returned)` }
-  } catch (e: any) {
-    let extra = ''
-    try { extra = e?.data ? ` | Salt Edge said: ${JSON.stringify(e.data).slice(0, 400)}` : '' } catch { /* ignore */ }
-    return { ok: false, message: String(e?.statusMessage || e?.message || 'failed').slice(0, 300) + extra }
+export async function testSaltEdge(): Promise<{ ok: boolean; message: string; unsigned: { ok: boolean; message: string } }> {
+  const run = async (unsigned: boolean) => {
+    try {
+      const res = await call<{ data?: any[] }>('/providers?country_code=DE&per_page=1&include_sandboxes=false', 'GET', undefined, unsigned)
+      return { ok: true, message: `accepted (${Array.isArray(res?.data) ? res.data.length : 0} bank returned)` }
+    } catch (e: any) {
+      let extra = ''
+      try { extra = e?.data ? ` | Salt Edge said: ${JSON.stringify(e.data).slice(0, 400)}` : '' } catch { /* ignore */ }
+      return { ok: false, message: String(e?.statusMessage || e?.message || 'failed').slice(0, 300) + extra }
+    }
   }
+  const signed = await run(false)
+  const unsigned = await run(true)
+  return { ...signed, unsigned }
 }
 
 /** Partial look at the credentials, so they can be compared with the Salt Edge page without revealing them. */

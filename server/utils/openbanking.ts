@@ -145,6 +145,7 @@ export function providerReport() {
       privateKey: readPem(config.saltedgePrivateKey).includes('PRIVATE KEY'),
       keyKind: (() => { const v = String(config.saltedgePrivateKey || ''); return !v.trim() ? 'empty' : /PUBLIC KEY/.test(v) ? 'this is a PUBLIC key, use the private one' : /PRIVATE KEY/.test(readPem(v)) ? 'private key found' : 'unrecognised text' })(),
     },
+    signing: String(config.saltedgeSigning || '').trim().toLowerCase() === 'off' ? 'off' : 'on',
     explicitChoice: chosen || null,
   }
 }
