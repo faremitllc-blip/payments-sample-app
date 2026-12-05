@@ -118,7 +118,7 @@ async function call<T>(path: string, method: 'GET' | 'POST', payload?: unknown):
   } catch (err: any) {
     const status = Number(err?.statusCode) || 0
     console.error('Salt Edge request failed', method, path, status, JSON.stringify(err?.data || String(err?.message || '')).slice(0, 500))
-    throw createError({ statusCode: status && status < 500 ? 400 : 502, statusMessage: refusal(err) })
+    throw createError({ statusCode: status && status < 500 ? 400 : 502, statusMessage: refusal(err), data: err?.data })
   }
 }
 
@@ -264,7 +264,9 @@ export async function testSaltEdge(): Promise<{ ok: boolean; message: string }> 
     const res = await call<{ data?: any[] }>('/providers?country_code=DE&per_page=1&include_sandboxes=false', 'GET')
     return { ok: true, message: `Salt Edge accepted the keys (${Array.isArray(res?.data) ? res.data.length : 0} bank returned)` }
   } catch (e: any) {
-    return { ok: false, message: String(e?.statusMessage || e?.message || 'failed').slice(0, 300) }
+    let extra = ''
+    try { extra = e?.data ? ` | Salt Edge said: ${JSON.stringify(e.data).slice(0, 400)}` : '' } catch { /* ignore */ }
+    return { ok: false, message: String(e?.statusMessage || e?.message || 'failed').slice(0, 300) + extra }
   }
 }
 
