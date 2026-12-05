@@ -258,6 +258,27 @@ export interface SaltEdgeSeen {
 const PAYABLE = new Set(['SEPA', 'SEPA_INSTANT', 'SEPA_INSTANT_OR_SEPA'])
 
 /** Banks in a country that can take a euro (SEPA) payment, from Salt Edge. Kept for an hour. */
+/** A read-only lookup that proves the App ID, Secret and signing key are accepted. It creates nothing and moves no money. */
+export async function testSaltEdge(): Promise<{ ok: boolean; message: string }> {
+  try {
+    const res = await call<{ data?: any[] }>('/providers?country_code=DE&per_page=1&include_sandboxes=false', 'GET')
+    return { ok: true, message: `Salt Edge accepted the keys (${Array.isArray(res?.data) ? res.data.length : 0} bank returned)` }
+  } catch (e: any) {
+    return { ok: false, message: String(e?.statusMessage || e?.message || 'failed').slice(0, 300) }
+  }
+}
+
+/** Partial look at the credentials, so they can be compared with the Salt Edge page without revealing them. */
+export function saltEdgeFingerprint() {
+  const config = useRuntimeConfig()
+  const id = cleanCredential(config.saltedgeAppId)
+  const sec = cleanCredential(config.saltedgeSecret)
+  return {
+    appId: id ? `${id.slice(0, 4)}…${id.slice(-4)} (${id.length} characters)` : 'empty',
+    secret: sec ? `ends …${sec.slice(-2)} (${sec.length} characters)` : 'empty',
+  }
+}
+
 export async function listSaltEdgeBanks(country: string): Promise<{ banks: SaltEdgeBank[]; seen: SaltEdgeSeen }> {
   const cc = country.toUpperCase()
   const seen: SaltEdgeSeen = { total: 0, templates: {} }

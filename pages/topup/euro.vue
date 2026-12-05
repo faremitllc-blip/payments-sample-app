@@ -13,6 +13,8 @@
       <div>Why: {{ check.reason }}.</div>
       <div>Live switch (ALLOW_LIVE_OPENBANKING): {{ check.liveSwitchOn ? 'on' : 'OFF' }}.</div>
       <div>Salt Edge: App ID {{ check.saltEdge.appId ? 'yes' : 'NO' }}, Secret {{ check.saltEdge.secret ? 'yes' : 'NO' }}, signing key {{ check.saltEdge.privateKey ? 'yes' : 'NO' }} ({{ check.saltEdge.keyKind }}).</div>
+      <div v-if="check.fingerprint">App ID: {{ check.fingerprint.appId }}. Secret: {{ check.fingerprint.secret }}.</div>
+      <div v-if="check.connection"><b>Connection test:</b> {{ check.connection.ok ? 'OK' : 'FAILED' }}. {{ check.connection.message }}</div>
       <div v-if="check.explicitChoice">OPENBANKING_PROVIDER is set to {{ check.explicitChoice }}.</div>
     </v-alert>
     <v-alert v-else-if="checkError" type="error" variant="tonal" class="my-4">Open banking check failed: {{ checkError }}</v-alert>
@@ -305,7 +307,7 @@ async function copyLink() {
 
 onMounted(async () => {
   if (route.query.check) {
-    try { check.value = await api('/api/topup/provider') } catch (e: any) { checkError.value = errorText(e) }
+    try { check.value = await api(`/api/topup/provider?test=${route.query.check === 'test' ? 1 : 0}`) } catch (e: any) { checkError.value = errorText(e) }
   }
   loadBanks()
   const id = String(route.query.id || '')
