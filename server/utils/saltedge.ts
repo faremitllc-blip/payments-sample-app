@@ -1,4 +1,4 @@
-import { createSign } from 'node:crypto'
+import { createPublicKey, createSign } from 'node:crypto'
 import { cleanCredential, isSwitchOn } from './clean'
 
 /**
@@ -276,6 +276,16 @@ export function saltEdgeFingerprint() {
   return {
     appId: id ? `${id.slice(0, 4)}…${id.slice(-4)} (${id.length} characters)` : 'empty',
     secret: sec ? `ends …${sec.slice(-2)} (${sec.length} characters)` : 'empty',
+    // The public half that belongs to the private key in Vercel. Compare it with the public key saved on the Salt Edge API key.
+    publicKeyMarker: (() => {
+      try {
+        const pub = createPublicKey(readPem(config.saltedgePrivateKey)).export({ type: 'spki', format: 'pem' }).toString()
+        const body = pub.replace(/-----[^-]+-----|\s+/g, '')
+        return `${body.slice(44, 56)} (the 12 characters after "MIIBIjANBgkq…CAQEA")`
+      } catch {
+        return 'could not be read from the key in Vercel'
+      }
+    })(),
   }
 }
 

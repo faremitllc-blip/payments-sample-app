@@ -14,6 +14,7 @@
       <div>Live switch (ALLOW_LIVE_OPENBANKING): {{ check.liveSwitchOn ? 'on' : 'OFF' }}.</div>
       <div>Salt Edge: App ID {{ check.saltEdge.appId ? 'yes' : 'NO' }}, Secret {{ check.saltEdge.secret ? 'yes' : 'NO' }}, signing key {{ check.saltEdge.privateKey ? 'yes' : 'NO' }} ({{ check.saltEdge.keyKind }}).</div>
       <div v-if="check.fingerprint">App ID: {{ check.fingerprint.appId }}. Secret: {{ check.fingerprint.secret }}.</div>
+      <div v-if="check.fingerprint">Public key of the key in Vercel starts: <b>{{ check.fingerprint.publicKeyMarker }}</b></div>
       <div v-if="check.connection"><b>Connection test:</b> {{ check.connection.ok ? 'OK' : 'FAILED' }}. {{ check.connection.message }}</div>
       <div v-if="check.explicitChoice">OPENBANKING_PROVIDER is set to {{ check.explicitChoice }}.</div>
     </v-alert>
