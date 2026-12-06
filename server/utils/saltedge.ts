@@ -43,8 +43,10 @@ export function readPem(raw: unknown): string {
   return pem
 }
 
-function signingOff(): boolean {
-  return String(useRuntimeConfig().saltedgeSigning || '').trim().toLowerCase() === 'off'
+export function signingOff(): boolean {
+  // Read straight from the server's environment, so it works even if the project settings file is older.
+  const v = process.env.SALTEDGE_SIGNING || String(useRuntimeConfig().saltedgeSigning || '')
+  return String(v).trim().toLowerCase() === 'off'
 }
 
 function settings(needKey = true) {
