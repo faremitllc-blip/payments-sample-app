@@ -289,7 +289,7 @@ function fillEdit() {
 }
 
 async function load(refillEdit = false) {
-  d.value = await api(`/api/properties/${id}`)
+  d.value = await api(`/api/properties/detail?id=${encodeURIComponent(String(id))}`)
   if (photo.value >= d.value.property.images.length) photo.value = 0
   if (refillEdit || !edit.title) fillEdit()
 }
