@@ -1,5 +1,5 @@
 import { requireUser } from '../../utils/auth'
-import { getProperty, listInvestmentRows } from '../../utils/db'
+import { getProperty, listInvestmentRows, listProperties } from '../../utils/db'
 import { investSteps, effectiveMax, isAdminEmail, microToUsdc, readInvestState } from '../../utils/propertiesRules'
 import { poolSettings, poolWallet, readPosition, readSummary, usdcBalance } from '../../utils/properties'
 
@@ -8,12 +8,18 @@ export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const id = String(getRouterParam(event, 'id') || '')
   if (!/^[0-9a-f-]{36}$/i.test(id)) {
-    throw createError({ statusCode: 404, statusMessage: 'Property not found' })
+    throw createError({ statusCode: 404, statusMessage: `Property id looks wrong (${id.slice(0, 40)})` })
   }
   const pool = poolSettings()
   const property = await getProperty(id)
   if (!property) {
-    throw createError({ statusCode: 404, statusMessage: 'Property not found' })
+    // Say what the database holds, so a mismatch is obvious.
+    const all = await listProperties().catch(() => [])
+    const inList = all.some((r) => r.id === id)
+    throw createError({
+      statusCode: 404,
+      statusMessage: `Property not found in the database (id ${id.slice(0, 8)}, ${all.length} properties stored, in list: ${inList ? 'yes' : 'no'})`,
+    })
   }
 
   const wallet = await poolWallet(user.id, pool)
