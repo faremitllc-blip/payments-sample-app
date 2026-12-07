@@ -139,8 +139,8 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
 
   // --- ground grid that turns from bank orange to chain blue
   const gp: number[] = [], gc: number[] = []; const c0 = new THREE.Color()
-  for (let z = -14; z <= 8; z += 1.1) { gp.push(-24, -1.7, z, 24, -1.7, z) }
-  for (let x = -24; x <= 24; x += 1.1) { gp.push(x, -1.7, -14, x, -1.7, 8) }
+  for (let z = -14; z <= 8; z += 1.1) { gp.push(-90, -1.7, z, 90, -1.7, z) }
+  for (let x = -90; x <= 90; x += 1.1) { gp.push(x, -1.7, -14, x, -1.7, 8) }
   for (let i = 0; i < gp.length; i += 3) { colorAt(Math.min(1, Math.max(0, (gp[i] + 12) / 24)), c0); gc.push(c0.r, c0.g, c0.b) }
   const grid = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.32 }))
   grid.geometry.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); grid.geometry.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3))
@@ -218,8 +218,8 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
     x.strokeStyle = 'rgba(255,255,255,0.95)'; x.lineWidth = 22; x.beginPath(); x.arc(256, 256, 190, 0, Math.PI * 2); x.stroke()
     x.strokeStyle = 'rgba(0,0,0,0.12)'; x.lineWidth = 6; x.beginPath(); x.arc(256, 256, 214, 0, Math.PI * 2); x.stroke()
     x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,0.35)'; x.shadowBlur = 14; x.shadowOffsetY = 6
-    const L = SYM[k].length; x.font = `700 ${L >= 3 ? 124 : L === 2 ? 176 : 280}px system-ui, "Helvetica Neue", Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'
-    x.fillText(SYM[k], 256, 276)
+    const L = SYM[k].length; x.font = `700 ${L >= 3 ? 124 : L === 2 ? 176 : 280}px system-ui, "Helvetica Neue", Arial, sans-serif`; x.textAlign = 'left'; x.textBaseline = 'alphabetic'
+    { const m = x.measureText(SYM[k]); x.fillText(SYM[k], 256 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, 256 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2) }
     const sh = x.createLinearGradient(0, 0, 512, 512); sh.addColorStop(0.15, 'rgba(255,255,255,0)'); sh.addColorStop(0.35, 'rgba(255,255,255,0.28)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)')
     x.shadowColor = 'transparent'; x.fillStyle = sh; x.fillRect(0, 0, 512, 512)
     const t = new THREE.CanvasTexture(c); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.SRGBColorSpace; faceTex[k] = t
@@ -268,13 +268,15 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
 
   const size = () => {
     const w = host.clientWidth, h = host.clientHeight
-    renderer.setSize(w, h, false); camera.aspect = w / h
+    // The picture spans the whole page width. The coins keep their size, set by the stage's own width.
+    const W = Math.max(w, canvas.clientWidth || w)
+    renderer.setSize(W, h, false); camera.aspect = W / h
     const span = w < 640 ? 5.6 : 8.4
-    const z = Math.max(11, span / (Math.tan((camera.fov * Math.PI) / 360) * camera.aspect))
+    const z = Math.max(11, span / (Math.tan((camera.fov * Math.PI) / 360) * (w / h)))
     camera.position.set(0, 1.9, z); camera.lookAt(0, 1.25, 0); camera.updateProjectionMatrix()
   }
   size()
-  const ro = new ResizeObserver(size); ro.observe(host)
+  const ro = new ResizeObserver(size); ro.observe(host); ro.observe(canvas)
 
   let mx = 0, my = 0, tx = 0, ty = 0
   const onMove = (e: PointerEvent) => { const r = host.getBoundingClientRect(); tx = ((e.clientX - r.left) / r.width - 0.5) * 2; ty = ((e.clientY - r.top) / r.height - 0.5) * 2 }
@@ -389,10 +391,9 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
   -webkit-mask-image: var(--my); mask-image: var(--my);
 }
 .mo-cw-canvas {
-  position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 90px, #000 calc(100% - 90px), transparent 100%), linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 60px), transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 90px, #000 calc(100% - 90px), transparent 100%), linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 60px), transparent 100%);
-  -webkit-mask-composite: source-in; mask-composite: intersect;
+  position: absolute; top: 0; left: 50%; width: 100vw; height: 100%; transform: translateX(-50%); display: block; z-index: 0;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 60px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 60px), transparent 100%);
 }
 .mo-cw-copy { position: absolute; z-index: 2; left: clamp(18px, 4vw, 44px); top: clamp(52px, 7vw, 74px); max-width: min(560px, 78%); pointer-events: none; color: #fff; }
 .mo-cw-kicker { margin: 0 0 8px; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #ffb27a; }

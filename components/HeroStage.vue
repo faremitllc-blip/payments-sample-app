@@ -156,8 +156,8 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement, startPaus
     x.strokeStyle = 'rgba(0,0,0,0.13)'; x.lineWidth = 12; x.beginPath(); x.arc(h, h, 428, 0, Math.PI * 2); x.stroke()
     x.strokeStyle = 'rgba(255,255,255,0.35)'; x.lineWidth = 6; x.beginPath(); x.arc(h, h, 330, 0, Math.PI * 2); x.stroke()
     x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,0.35)'; x.shadowBlur = 28; x.shadowOffsetY = 12
-    x.font = '700 560px system-ui, "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'
-    x.fillText(SYM[k], h, h + 22)
+    x.font = '700 560px system-ui, "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'left'; x.textBaseline = 'alphabetic'
+    { const m = x.measureText(SYM[k]); x.fillText(SYM[k], h - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2, h + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2) }
     const sh = x.createLinearGradient(0, 0, S, S); sh.addColorStop(0.15, 'rgba(255,255,255,0)'); sh.addColorStop(0.35, 'rgba(255,255,255,0.3)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)')
     x.shadowColor = 'transparent'; x.fillStyle = sh; x.fillRect(0, 0, S, S)
     const t = new THREE.CanvasTexture(c); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = THREE.SRGBColorSpace; faceTex[k] = t
