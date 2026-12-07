@@ -2673,6 +2673,11 @@ html[data-mo-theme='light'] .fm .fm-band {
 @media print { .v-overlay-container { display: none !important; } }
 
 /* Light mode: a soft pastel hero with dark text, so it melts into the pale page instead of sitting on it as a dark patch. */
+/* Full width: the glow runs to both edges of the page, and only fades above and below. */
+.mo-vhero-bg {
+  inset: -100px auto -50px 50% !important; width: 100vw; transform: translateX(-50%);
+  -webkit-mask-image: var(--my) !important; mask-image: var(--my) !important;
+}
 html[data-mo-theme='light'] .mo-vhero-bg { background: linear-gradient(115deg, #dde8ff 0%, #e6e2ff 50%, #f5e3f4 100%); }
 html[data-mo-theme='light'] .mo-vhero-bg i { opacity: 0.5; }
 html[data-mo-theme='light'] .mo-vhero-shade { display: none; }

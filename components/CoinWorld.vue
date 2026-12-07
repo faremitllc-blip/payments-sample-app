@@ -379,15 +379,14 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
 /* The dark backdrop is its own layer that reaches past the stage and fades to nothing at every edge,
    so the scene melts into the page: no box, no corner, no shadow. Text and pills sit above it, unfaded. */
 .mo-cw-stage::before {
-  content: ''; position: absolute; inset: -70px -90px -50px -90px; z-index: -1; pointer-events: none;
+  content: ''; position: absolute; inset: -70px auto -50px 50%; width: 100vw; transform: translateX(-50%); z-index: -1; pointer-events: none;
   background:
     radial-gradient(700px 360px at 18% 100%, rgba(255, 122, 69, 0.28), transparent 70%),
     radial-gradient(760px 380px at 86% 100%, rgba(53, 180, 255, 0.35), transparent 70%),
     linear-gradient(180deg, #070b22 0%, #0d1546 100%);
   --mx: linear-gradient(90deg, transparent 0, rgba(0,0,0,.04) calc(var(--f) * .2), rgba(0,0,0,.2) calc(var(--f) * .45), rgba(0,0,0,.58) calc(var(--f) * .75), #000 var(--f), #000 calc(100% - var(--f)), rgba(0,0,0,.58) calc(100% - var(--f) * .75), rgba(0,0,0,.2) calc(100% - var(--f) * .45), rgba(0,0,0,.04) calc(100% - var(--f) * .2), transparent 100%);
   --my: linear-gradient(180deg, transparent 0, rgba(0,0,0,.04) 30px, rgba(0,0,0,.2) 62px, rgba(0,0,0,.58) 105px, #000 150px, #000 calc(100% - 130px), rgba(0,0,0,.5) calc(100% - 92px), rgba(0,0,0,.16) calc(100% - 48px), transparent 100%);
-  -webkit-mask-image: var(--mx), var(--my); mask-image: var(--mx), var(--my);
-  -webkit-mask-composite: source-in; mask-composite: intersect;
+  -webkit-mask-image: var(--my); mask-image: var(--my);
 }
 .mo-cw-canvas {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
@@ -411,7 +410,7 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
 @keyframes mo-cw-chip { 0% { opacity: 0; margin-top: 10px; scale: 0.8; } 15% { opacity: 1; scale: 1; } 100% { opacity: 0; margin-top: -40px; } }
 @media (max-width: 640px) {
   .mo-cw-stage { --f: 70px; height: 480px; }
-  .mo-cw-stage::before { inset: -50px -24px -40px -24px; }
+  .mo-cw-stage::before { inset: -50px auto -40px 50%; }
   .mo-cw-pill em { display: none; }
   .mo-cw-copy { top: 58px; max-width: 92%; }
 }
