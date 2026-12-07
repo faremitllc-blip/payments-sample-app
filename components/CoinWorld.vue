@@ -373,14 +373,28 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
 <style scoped>
 .mo-cw { margin: 28px 0 8px; }
 .mo-cw-stage {
-  position: relative; height: clamp(420px, 52vw, 600px); border-radius: 30px; overflow: hidden; isolation: isolate;
+  --f: 135px; /* how long the soft edge is at the sides */
+  position: relative; height: clamp(420px, 52vw, 600px); isolation: isolate; background: transparent;
+}
+/* The dark backdrop is its own layer that reaches past the stage and fades to nothing at every edge,
+   so the scene melts into the page: no box, no corner, no shadow. Text and pills sit above it, unfaded. */
+.mo-cw-stage::before {
+  content: ''; position: absolute; inset: -70px -90px -50px -90px; z-index: -1; pointer-events: none;
   background:
     radial-gradient(700px 360px at 18% 100%, rgba(255, 122, 69, 0.28), transparent 70%),
     radial-gradient(760px 380px at 86% 100%, rgba(53, 180, 255, 0.35), transparent 70%),
     linear-gradient(180deg, #070b22 0%, #0d1546 100%);
-  box-shadow: 0 28px 70px rgba(14, 20, 60, 0.4);
+  --mx: linear-gradient(90deg, transparent 0, rgba(0,0,0,.04) calc(var(--f) * .2), rgba(0,0,0,.2) calc(var(--f) * .45), rgba(0,0,0,.58) calc(var(--f) * .75), #000 var(--f), #000 calc(100% - var(--f)), rgba(0,0,0,.58) calc(100% - var(--f) * .75), rgba(0,0,0,.2) calc(100% - var(--f) * .45), rgba(0,0,0,.04) calc(100% - var(--f) * .2), transparent 100%);
+  --my: linear-gradient(180deg, transparent 0, rgba(0,0,0,.04) 30px, rgba(0,0,0,.2) 62px, rgba(0,0,0,.58) 105px, #000 150px, #000 calc(100% - 130px), rgba(0,0,0,.5) calc(100% - 92px), rgba(0,0,0,.16) calc(100% - 48px), transparent 100%);
+  -webkit-mask-image: var(--mx), var(--my); mask-image: var(--mx), var(--my);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
 }
-.mo-cw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.mo-cw-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 90px, #000 calc(100% - 90px), transparent 100%), linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 60px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 90px, #000 calc(100% - 90px), transparent 100%), linear-gradient(180deg, transparent 0, #000 40px, #000 calc(100% - 60px), transparent 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
 .mo-cw-copy { position: absolute; z-index: 2; left: clamp(18px, 4vw, 44px); top: clamp(52px, 7vw, 74px); max-width: min(560px, 78%); pointer-events: none; color: #fff; }
 .mo-cw-kicker { margin: 0 0 8px; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #ffb27a; }
 .mo-cw-copy h2 { margin: 0; font-size: clamp(1.5rem, 3.6vw, 2.7rem); line-height: 1.1; letter-spacing: -0.01em; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.5); }
@@ -396,7 +410,8 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
 }
 @keyframes mo-cw-chip { 0% { opacity: 0; margin-top: 10px; scale: 0.8; } 15% { opacity: 1; scale: 1; } 100% { opacity: 0; margin-top: -40px; } }
 @media (max-width: 640px) {
-  .mo-cw-stage { border-radius: 22px; height: 480px; }
+  .mo-cw-stage { --f: 70px; height: 480px; }
+  .mo-cw-stage::before { inset: -50px -24px -40px -24px; }
   .mo-cw-pill em { display: none; }
   .mo-cw-copy { top: 58px; max-width: 92%; }
 }
