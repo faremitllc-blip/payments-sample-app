@@ -47,7 +47,10 @@ export default defineEventHandler(async (event) => {
   const ins = account.deposit_instructions || {}
   const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const iban = text(ins.iban).replace(/\s+/g, '')
-  const name = text(ins.account_holder_name)
+  // The name the customer's bank shows on the transaction. By default it is the account holder name
+  // Bridge returns. TOPUP_RECIPIENT_NAME (set in Vercel) replaces it, for example with "Mondo".
+  const shownName = (process.env.TOPUP_RECIPIENT_NAME || '').trim().slice(0, 70)
+  const name = shownName || text(ins.account_holder_name)
   if (!iban || !name) {
     throw createError({
       statusCode: 400,
