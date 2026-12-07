@@ -56,11 +56,11 @@
           </div>
 
           <p v-if="loadingBanks" class="mo-muted">Loading banks…</p>
-          <p v-else-if="!country" class="mo-muted">Choose the country where your bank is, then pick your bank.</p>
+          <p v-else-if="!country" class="mo-muted">We could not tell where you are. Choose the country where your bank is, and its main banks will appear here.</p>
           <template v-else-if="allBanks.length">
-            <div v-if="topBanks.length && !query.trim()" class="mo-bank-grid">
+            <div v-if="shownTop.length && !query.trim()" class="mo-bank-grid">
               <button
-                v-for="b in topBanks"
+                v-for="b in shownTop"
                 :key="b.code"
                 type="button"
                 class="mo-bank"
@@ -69,6 +69,7 @@
               >
                 <img v-if="b.logo" :src="b.logo" alt="" loading="lazy" />
                 <span>{{ b.name }}</span>
+                <em v-if="last && last.code === b.code" class="mo-last">Last used</em>
               </button>
             </div>
             <v-text-field
@@ -190,6 +191,30 @@ const query = ref('')
 const loadingBanks = ref(false)
 const seen = ref('')
 
+// The bank used last time on this device: remembered, shown first, and already selected.
+interface LastBank { code: string; name: string; logo: string; country: string }
+const LAST_KEY = 'mondo-last-bank'
+const last = ref<LastBank | null>(null)
+function readLast(): LastBank | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(LAST_KEY) || 'null')
+    return v && typeof v.code === 'string' && typeof v.country === 'string' ? v : null
+  } catch {
+    return null
+  }
+}
+function saveLast(b: Bank | undefined, c: string) {
+  if (!b || !c) return
+  try { localStorage.setItem(LAST_KEY, JSON.stringify({ code: b.code, name: b.name, logo: b.logo, country: c })) } catch { /* private window */ }
+  last.value = { code: b.code, name: b.name, logo: b.logo, country: c }
+}
+const shownTop = computed(() => {
+  const l = last.value
+  const pinned = l && l.country === country.value ? allBanks.value.find((b) => b.code === l.code) : undefined
+  return pinned ? [pinned, ...topBanks.value.filter((b) => b.code !== pinned.code)] : topBanks.value
+})
+let triedLocale = false
+
 // Countries that can pay in euros, named in the customer's own language.
 const SEPA = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE NO IS LI'.split(' ')
 const countryItems = computed(() => {
@@ -224,8 +249,16 @@ async function loadBanks() {
       `/api/topup/banks${country.value ? `?country=${encodeURIComponent(country.value)}` : ''}`,
     )
     if (r.country && SEPA.includes(r.country)) country.value = r.country
+    // The address did not place the visitor in Europe: try the country of their browser language once.
+    if (!country.value && !triedLocale) {
+      triedLocale = true
+      const region = (navigator.language || '').split('-')[1]?.toUpperCase()
+      if (region && SEPA.includes(region)) { country.value = region; return await loadBanks() }
+    }
     allBanks.value = r.banks || []
     topBanks.value = r.top || []
+    const l = last.value
+    if (l && l.country === country.value && allBanks.value.some((b) => b.code === l.code)) provider.value = l.code
     seen.value = r.seen
       ? `${r.country}: ${r.seen.total} banks listed by the provider; payment types ${Object.entries(r.seen.templates).map(([k, v]) => `${k}×${v}`).join(', ') || 'none'}`
       : ''
@@ -281,6 +314,7 @@ async function start() {
       },
     })
     code.value = res.code
+    saveLast(allBanks.value.find((b) => b.code === provider.value), country.value)
     topup.value = { id: res.id, status: 'waiting', amount: Number(amount.value) }
     // The Mondo payment page opens in a new tab so this page can keep watching the payment.
     window.open(`/pay/${res.code}`, '_blank', 'noopener')
@@ -313,6 +347,8 @@ onMounted(async () => {
   if (route.query.check) {
     try { check.value = await api(`/api/topup/provider?test=${route.query.check === 'test' ? 1 : 0}`) } catch (e: any) { checkError.value = errorText(e) }
   }
+  last.value = readLast()
+  if (last.value && SEPA.includes(last.value.country)) country.value = last.value.country
   loadBanks()
   const id = String(route.query.id || '')
   if (/^[0-9a-f-]{36}$/i.test(id)) {
@@ -336,6 +372,7 @@ onBeforeUnmount(stopPolling)
   padding: 10px 12px; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 12px;
   background: transparent; color: inherit; font: inherit; min-height: 48px;
 }
+.mo-last { margin-left: auto; font-style: normal; font-size: 0.68rem; font-weight: 700; color: #2554e8; background: rgba(37, 84, 232, 0.12); padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 .mo-bank:hover, .mo-bank-row:hover { border-color: #2554e8; }
 .mo-bank.on, .mo-bank-row.on { border-color: #2554e8; box-shadow: 0 0 0 2px rgba(37, 84, 232, 0.25); }
 .mo-bank img, .mo-bank-row img { width: 28px; height: 28px; object-fit: contain; border-radius: 6px; flex: none; }

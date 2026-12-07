@@ -20,7 +20,24 @@ const TOP: Record<string, string[]> = {
   IE: ['aib', 'bank of ireland', 'permanent tsb', 'revolut', 'n26'],
   AT: ['erste', 'raiffeisen', 'bank austria', 'bawag', 'n26'],
   PL: ['pko', 'pekao', 'mbank', 'ing', 'santander', 'millennium'],
+  LT: ['swedbank', 'seb', 'luminor', 'revolut', 'paysera', 'šiaulių', 'citadele'],
+  LV: ['swedbank', 'seb', 'luminor', 'citadele', 'revolut'],
+  EE: ['swedbank', 'seb', 'lhv', 'luminor', 'coop'],
+  LU: ['bcee', 'bil', 'bgl', 'ing', 'post'],
+  CZ: ['česká spořitelna', 'čsob', 'komerční', 'moneta', 'raiffeisen', 'air bank', 'fio'],
+  SK: ['slovenská sporiteľňa', 'všeobecná', 'tatra', 'csob', 'unicredit', 'prima'],
+  HU: ['otp', 'k&h', 'erste', 'mbh', 'raiffeisen', 'unicredit'],
+  RO: ['banca transilvania', 'bcr', 'brd', 'ing', 'raiffeisen', 'unicredit'],
+  BG: ['dsk', 'unicredit', 'ubb', 'fibank', 'postbank', 'raiffeisen'],
+  HR: ['zagrebačka', 'privredna', 'erste', 'otp', 'raiffeisen', 'addiko'],
+  SI: ['nlb', 'nova kbm', 'unicredit', 'sparkasse', 'intesa', 'abanka'],
+  GR: ['national bank', 'piraeus', 'alpha', 'eurobank'],
+  CY: ['bank of cyprus', 'hellenic', 'eurobank', 'astrobank'],
+  MT: ['bank of valletta', 'hsbc', 'aps', 'revolut', 'bnf'],
+  IS: ['landsbankinn', 'íslandsbanki', 'arion'],
 }
+// Banks that serve many countries. They fill the list when a country has few well-known names.
+const EVERYWHERE = ['revolut', 'n26', 'wise', 'bunq', 'ing', 'santander', 'bnp', 'unicredit', 'nordea', 'swedbank', 'seb', 'danske', 'raiffeisen', 'erste', 'paysera']
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -36,8 +53,11 @@ export default defineEventHandler(async (event) => {
   }
 
   let banks
+  let seen
   try {
-    banks = await listSaltEdgeBanks(country)
+    const r = await listSaltEdgeBanks(country)
+    banks = r.banks
+    seen = r.seen
   } catch (err: any) {
     // The list is a convenience: without it the bank page still lets the customer choose.
     console.error('Bank list failed', country, err?.statusMessage)
@@ -45,16 +65,23 @@ export default defineEventHandler(async (event) => {
   }
 
   const wanted = TOP[country] || []
-  const rank = (name: string) => {
+  const rank = (name: string, list: string[]) => {
     const n = name.toLowerCase()
-    const i = wanted.findIndex((w) => n.includes(w))
-    return i
+    return list.findIndex((w) => n.includes(w))
   }
-  const top = banks
-    .map((b) => ({ b, r: rank(b.name) }))
-    .filter((x) => x.r >= 0)
-    .sort((a, b) => a.r - b.r || a.b.name.localeCompare(b.b.name))
-    .slice(0, 8)
-    .map((x) => x.b)
-  return { country, detected: fromIp, top, banks }
+  const top: typeof banks = []
+  const add = (list: string[]) => {
+    banks
+      .map((b) => ({ b, r: rank(b.name, list) }))
+      .filter((x) => x.r >= 0 && !top.includes(x.b))
+      .sort((a, b) => a.r - b.r || a.b.name.localeCompare(b.b.name))
+      .forEach((x) => { if (top.length < 8) top.push(x.b) })
+  }
+  add(wanted)
+  if (top.length < 8) add(EVERYWHERE)
+  // Still short (a small country): show the shortest names first, which are usually the best-known banks.
+  if (top.length < 6) {
+    ;[...banks].sort((a, b) => a.name.length - b.name.length || a.name.localeCompare(b.name)).forEach((b) => { if (top.length < 6 && !top.includes(b)) top.push(b) })
+  }
+  return { country, detected: fromIp, top, banks, seen }
 })
