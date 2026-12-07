@@ -95,8 +95,11 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.15
   renderer.outputColorSpace = THREE.SRGBColorSpace
+  // Light or dark page (the toggle sets data-mo-theme on <html>). Light mode gets a pale scene with darker lines.
+  const isLight = () => document.documentElement.dataset.moTheme === 'light'
+  let light = isLight()
   const scene = new THREE.Scene()
-  scene.fog = new THREE.FogExp2(0x0a1030, 0.012)
+  scene.fog = new THREE.FogExp2(light ? 0xf1f3fb : 0x0a1030, 0.012)
   const camera = new THREE.PerspectiveCamera(34, 2, 0.1, 120)
 
   // --- reflections: a tiny studio of light panels, baked into an environment map
@@ -122,13 +125,14 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
   const N = 420
   const samples = curve.getSpacedPoints(N)
   const colorAt = (t: number, out: any) => {
-    const orange = new THREE.Color(0xff7a45), white = new THREE.Color(0xffffff), blue = new THREE.Color(0x35b4ff)
+    const orange = new THREE.Color(light ? 0xf0612a : 0xff7a45), white = new THREE.Color(light ? 0x3b4fb0 : 0xffffff), blue = new THREE.Color(light ? 0x1f7fe0 : 0x35b4ff)
     if (t < 0.5) out.copy(orange).lerp(white, Math.pow(t / 0.5, 3)); else out.copy(white).lerp(blue, 1 - Math.pow(1 - (t - 0.5) / 0.5, 3))
     return out
   }
   const LUT = new Float32Array(257 * 3); { const tc = new THREE.Color(); for (let i = 0; i <= 256; i++) { colorAt(i / 256, tc); LUT[i * 3] = tc.r; LUT[i * 3 + 1] = tc.g; LUT[i * 3 + 2] = tc.b } }
+  const tubeGeos: any[] = []
   const tube = (r: number, op: number, add: boolean) => {
-    const g = new THREE.TubeGeometry(curve, 300, r, 8, false)
+    const g = new THREE.TubeGeometry(curve, 300, r, 8, false); tubeGeos.push(g)
     const cols: number[] = []; const c = new THREE.Color(); const pos = g.attributes.position
     for (let i = 0; i < pos.count; i++) { const t = (pos.getX(i) + 9) / 18; colorAt(Math.min(1, Math.max(0, t)), c); cols.push(c.r, c.g, c.b) }
     g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3))
@@ -275,6 +279,37 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
     const z = Math.max(11, span / (Math.tan((camera.fov * Math.PI) / 360) * (w / h)))
     camera.position.set(0, 1.9, z); camera.lookAt(0, 1.25, 0); camera.updateProjectionMatrix()
   }
+  // --- switch the whole scene between dark and light
+  const lights: Array<[any, number, number]> = [] // [material, dark colour, light colour]
+  const applyTheme = () => {
+    light = isLight()
+    scene.fog.color.setHex(light ? 0xf1f3fb : 0x0a1030)
+    const tc = new THREE.Color()
+    for (let i = 0; i <= 256; i++) { colorAt(i / 256, tc); LUT[i * 3] = tc.r; LUT[i * 3 + 1] = tc.g; LUT[i * 3 + 2] = tc.b }
+    tubeGeos.forEach((g: any) => {
+      const pos = g.attributes.position, col = g.attributes.color
+      for (let i = 0; i < pos.count; i++) { colorAt(Math.min(1, Math.max(0, (pos.getX(i) + 9) / 18)), tc); col.setXYZ(i, tc.r, tc.g, tc.b) }
+      col.needsUpdate = true
+    })
+    { const col = grid.geometry.attributes.color, pos = grid.geometry.attributes.position
+      for (let i = 0; i < pos.count; i++) { colorAt(Math.min(1, Math.max(0, (pos.getX(i) + 12) / 24)), tc); col.setXYZ(i, tc.r, tc.g, tc.b) }
+      col.needsUpdate = true; grid.material.opacity = light ? 0.5 : 0.32 }
+    lights.forEach(([m, d, l]) => m.color.setHex(light ? l : d))
+    // Glows add light, which vanishes on a pale page, so in light mode they are painted normally.
+    scene.traverse((o: any) => {
+      const m = o.material; if (!m) return
+      ;(Array.isArray(m) ? m : [m]).forEach((x: any) => {
+        if (x.userData.wasAdd === undefined) x.userData.wasAdd = x.blending === THREE.AdditiveBlending
+        if (x.userData.wasAdd) { x.blending = light ? THREE.NormalBlending : THREE.AdditiveBlending; x.needsUpdate = true }
+      })
+    })
+  }
+  lights.push([ringA.material, 0xbfe6ff, 0x2b3f9e], [halo.material, 0x7fb8ff, 0x5a8cff], [sparks.material, 0xffffff, 0xf0612a])
+  cubes.forEach((e: any) => lights.push([e.material, 0x4cc2ff, 0x2f6bd8]))
+  lights.push([link.material, 0x4cc2ff, 0x2f6bd8])
+  applyTheme()
+  const mo = new MutationObserver(applyTheme); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mo-theme'] })
+
   size()
   const ro = new ResizeObserver(size); ro.observe(host); ro.observe(canvas)
 
@@ -365,7 +400,7 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
   raf = requestAnimationFrame(frame)
 
   return () => {
-    cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); host.removeEventListener('pointermove', onMove)
+    cancelAnimationFrame(raf); mo.disconnect(); ro.disconnect(); io.disconnect(); host.removeEventListener('pointermove', onMove)
     scene.traverse((o: any) => { o.geometry?.dispose?.(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach((x: any) => x.dispose?.()) })
     renderer.dispose()
   }
@@ -415,4 +450,18 @@ function run(THREE: any, host: HTMLElement, canvas: HTMLCanvasElement): () => vo
   .mo-cw-pill em { display: none; }
   .mo-cw-copy { top: 58px; max-width: 92%; }
 }
+/* Light mode: a pale scene with dark text, so the section melts into the pale page. */
+html[data-mo-theme='light'] .mo-cw-stage::before {
+  background:
+    radial-gradient(700px 360px at 18% 100%, rgba(255, 140, 90, 0.2), transparent 70%),
+    radial-gradient(760px 380px at 86% 100%, rgba(80, 160, 255, 0.22), transparent 70%),
+    linear-gradient(115deg, #dde8ff 0%, #e6e2ff 50%, #f5e3f4 100%);
+}
+html[data-mo-theme='light'] .mo-cw-copy { color: #0c1445; }
+html[data-mo-theme='light'] .mo-cw-kicker { color: #c75a1c; }
+html[data-mo-theme='light'] .mo-cw-copy h2 { text-shadow: none; }
+html[data-mo-theme='light'] .mo-cw-copy h2 span { background-image: linear-gradient(90deg, #e0662b, #2a3a8c 50%, #1c7fe0); }
+html[data-mo-theme='light'] .mo-cw-pill { color: #0c1445; }
+html[data-mo-theme='light'] .mo-cw-pill-off { background: rgba(255, 122, 69, 0.16); border-color: rgba(214, 100, 50, 0.6); }
+html[data-mo-theme='light'] .mo-cw-pill-on { background: rgba(53, 140, 255, 0.14); border-color: rgba(40, 110, 220, 0.55); }
 </style>
