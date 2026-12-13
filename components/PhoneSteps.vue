@@ -108,37 +108,57 @@
               </div>
             </div>
 
-            <!-- 3 · Send -->
-            <div class="ph-view" :class="{ on: idx === 2 }">
-              <div class="ph-nav"><span class="ph-nav-back"><svg class="ph-ic"><use href="#pi-back" /></svg></span><b>Send USDC</b><span class="ph-nav-back ph-nav-ghost" /></div>
-
-              <p class="ph-label ph-center">Amount</p>
-              <p class="ph-big"><span>40</span><span class="ph-dec">.00</span><em>USDC</em></p>
-              <p class="ph-hint">Balance 1,240.50 USDC</p>
-
-              <div class="ph-to">
-                <span class="ph-id" />
-                <span><small>To</small>0x91c4 ···· e2a7</span>
-                <em>Polygon</em>
+            <!-- 3 · Send: a short film that loops while this step is active -->
+            <div class="ph-view ph-film" :class="[{ on: idx === 2 }, 'sc' + scene]">
+              <!-- A · send -->
+              <div class="sc-a">
+                <p class="ph-kick">Mondo transfer</p>
+                <h4>Send money</h4>
+                <div class="ph-to">
+                  <span class="ph-id" />
+                  <span><small>To</small>0x91c4 ···· e2a7</span>
+                  <em>Polygon</em>
+                </div>
+                <p class="ph-label ph-center ph-youSend">You send</p>
+                <p class="ph-big"><span>500</span><span class="ph-dec">.00</span></p>
+                <p class="ph-pill"><span>USDC</span> to <span>Polygon</span></p>
+                <p class="ph-hint">You see the network fee before anything leaves.</p>
+                <div class="ph-from"><span class="ph-from-ic">M</span><span><b>From Mondo wallet</b><small>Balance 1,240.50 USDC</small></span></div>
+                <div class="ph-button ph-sendbtn">Send 500 USDC</div>
               </div>
-              <div class="ph-rows">
-                <div><span>From</span><b>Mondo wallet</b></div>
-                <div><span>Network</span><b>Polygon</b></div>
+              <!-- B · settling -->
+              <div class="sc-b">
+                <p class="ph-kick ph-center">Polygon network</p>
+                <h4 class="ph-center">Settling your payment</h4>
+                <p class="ph-chip">500 USDC → 0x91c4…e2a7</p>
+                <div class="ph-orbit">
+                  <span class="ph-ring r1" /><span class="ph-ring r2" /><span class="ph-ring r3" />
+                  <span class="ph-hub"><b>M</b></span>
+                  <span class="ph-end ph-end-l"><i>You</i></span>
+                  <span class="ph-end ph-end-r"><i>0x91</i></span>
+                  <span class="ph-coin">$</span>
+                  <span class="ph-cap ph-cap-l"><b>Your wallet</b>Mondo</span>
+                  <span class="ph-cap ph-cap-r"><b>Recipient</b>Any address</span>
+                </div>
+                <div class="ph-steps3">
+                  <span class="t1"><i /> Submitted</span><span class="t2"><i /> Confirming</span><span class="t3"><i /> Completed</span>
+                </div>
               </div>
-
-              <div class="ph-send">
-                <span class="ph-send-a">Send 40.00 USDC</span>
-                <span class="ph-send-b"><svg class="ph-ic"><use href="#pi-check" /></svg>Sent</span>
+              <!-- C · received -->
+              <div class="sc-c">
+                <span class="ph-check"><i /><svg class="ph-ic"><use href="#pi-check" /></svg></span>
+                <p class="ph-kick ph-center ph-ok">Payment completed</p>
+                <p class="ph-big ph-big-c"><span>500</span><span class="ph-dec">.00</span><em>USDC</em></p>
+                <div class="ph-to ph-to-c"><span class="ph-id" /><span><small>Sent to</small>0x91c4 ···· e2a7</span><em>Just now</em></div>
+                <div class="ph-button ph-ghostbtn">View in Activity</div>
               </div>
-
-              <div class="ph-status-card">
-                <p>Payment status</p>
-                <ol>
-                  <li class="s1"><i><svg class="ph-ic"><use href="#pi-check" /></svg></i><span>Submitted</span></li>
-                  <li class="s2"><i><svg class="ph-ic"><use href="#pi-check" /></svg><u /></i><span>Confirming</span></li>
-                  <li class="s3"><i><svg class="ph-ic"><use href="#pi-check" /></svg></i><span>Completed</span></li>
-                </ol>
+              <!-- D · splash -->
+              <div class="sc-d">
+                <span class="ph-logo-mark ph-logo-xl">M</span>
+                <p class="ph-splash-t">Mondo</p>
+                <p class="ph-splash-s">Send USDC to any wallet address.</p>
               </div>
+              <span class="ph-cursor" />
             </div>
 
             <span class="ph-home" />
@@ -205,6 +225,20 @@ function typeIn() {
   for (let i = 1; i <= 10; i++) timers.push(window.setTimeout(() => (dots.value = '•'.repeat(i)), 600 + EMAIL.length * 70 + 250 + i * 60))
 }
 
+// Step 3 plays as a short loop: send, settle, received, splash.
+const scene = ref(0)
+let film: number[] = []
+const FILM = [3600, 3600, 3400, 2000]
+function stopFilm() { film.forEach(clearTimeout); film = [] }
+function playFilm() {
+  stopFilm()
+  if (reduced) { scene.value = 2; return }
+  let t = 0
+  scene.value = 0
+  FILM.forEach((d, i) => { film.push(window.setTimeout(() => (scene.value = i), t)); t += d })
+  film.push(window.setTimeout(playFilm, t))
+}
+
 // The balance counts up each time the wallet screen comes into view.
 const bal = ref(1240.5)
 let raf = 0
@@ -223,7 +257,7 @@ function countUp() {
 const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const balWhole = computed(() => fmt(bal.value).split('.')[0])
 const balDec = computed(() => '.' + fmt(bal.value).split('.')[1])
-watch(idx, (v) => { if (v === 1) countUp(); if (v === 0) typeIn() })
+watch(idx, (v) => { if (v === 1) countUp(); if (v === 0) typeIn(); if (v === 2) playFilm(); else stopFilm() })
 
 // The phone leans a few degrees toward the pointer.
 let frame = 0
@@ -268,6 +302,7 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(raf)
   cancelAnimationFrame(frame)
   timers.forEach(clearTimeout)
+  stopFilm()
 })
 </script>
 
@@ -313,12 +348,12 @@ html[data-mo-theme='dark'] .ps-stage::before { background: radial-gradient(360px
 .ps-note { position: relative; margin: 14px 0 0; font-size: 0.8rem; color: var(--ps-mute); }
 
 /* ---- the phone ---- */
-.ph { --rx: 0deg; --ry: 0deg; position: relative; z-index: 1; width: 308px; padding: 11px; border-radius: 52px; transform: perspective(1400px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
-  background: linear-gradient(145deg, #3a4260, #11152b 38%, #2a3150 72%, #0c1022);
+.ph { --rx: 0deg; --ry: 0deg; position: relative; z-index: 1; width: 308px; padding: 8px; border-radius: 50px; transform: perspective(1400px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
+  background: linear-gradient(145deg, #1c2033, #07090f 40%, #151a2c 75%, #05070c);
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.16) inset, 0 2px 0 rgba(255, 255, 255, 0.2) inset, 0 50px 80px -20px rgba(20, 30, 90, 0.55), 0 18px 30px -10px rgba(20, 30, 90, 0.35); }
 .ph-btn { position: absolute; width: 3px; border-radius: 2px; background: linear-gradient(90deg, #1b2038, #4a5378); }
 .ph-btn-a { left: -3px; top: 96px; height: 24px; } .ph-btn-b { left: -3px; top: 142px; height: 46px; } .ph-btn-c { left: -3px; top: 198px; height: 46px; } .ph-btn-d { right: -3px; top: 160px; height: 76px; }
-.ph-screen { position: relative; height: 612px; border-radius: 42px; overflow: hidden; color: #eef1ff; font-size: 12px; -webkit-font-smoothing: antialiased;
+.ph-screen { position: relative; height: 620px; border-radius: 42px; overflow: hidden; color: #eef1ff; font-size: 12px; -webkit-font-smoothing: antialiased;
   background: radial-gradient(260px 180px at 90% 0%, rgba(90, 110, 255, 0.28), transparent 70%), linear-gradient(180deg, #0b1030, #0f1540 62%, #0b1130); }
 .ph-island { position: absolute; z-index: 5; top: 10px; left: 50%; width: 88px; height: 26px; margin-left: -44px; border-radius: 16px; background: #02040b; }
 .ph-island i { position: absolute; right: 12px; top: 8px; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #2b3a7a, #0a0f24 70%); }
@@ -403,32 +438,63 @@ html[data-mo-theme='dark'] .ps-stage::before { background: radial-gradient(360px
 .ph-tx em b { display: block; font-weight: 800; font-size: 0.84rem; font-variant-numeric: tabular-nums; }
 .ph-tx b.up { color: #1f8d4d; } .ph-tx b.down { color: #d03c3c; }
 
-/* 3 · send */
-.ph-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; font: 800 1rem 'Outfit', sans-serif; color: #fff; }
-.ph-nav-back { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); }
-.ph-nav-ghost { background: none; }
-.ph-big { margin: 4px 0 2px; text-align: center; font: 800 3.4rem/1 'Outfit', sans-serif; letter-spacing: -0.04em; color: #fff; font-variant-numeric: tabular-nums; }
-.ph-big em { margin-left: 8px; vertical-align: 16px; font: 800 0.72rem 'Plus Jakarta Sans', sans-serif; letter-spacing: 0.04em; font-style: normal; color: #bcd0ff; }
-.ph-hint { margin: 0 0 20px; text-align: center; font-size: 0.78rem; color: #8f9bd0; }
-.ph-to { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); font: 600 0.9rem 'Plus Jakarta Sans', sans-serif; color: #fff; }
-.ph-to small { display: block; margin-bottom: 2px; font-size: 0.66rem; font-weight: 500; color: #8f9bd0; }
-.ph-to > span:nth-child(2) { flex: 1; }
-.ph-to em { font-style: normal; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.66rem; color: #cbb8ff; background: rgba(122, 108, 255, 0.22); }
+/* 3 · send film */
+.ph-to { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 12px 14px; border-radius: 18px; font: 600 0.9rem 'Plus Jakarta Sans', sans-serif; }
+.ph-to small { display: block; margin-bottom: 2px; font-size: 0.66rem; font-weight: 500; }
+.ph-to > span:nth-child(2) { flex: 1; white-space: nowrap; font-size: 0.84rem; }
+.ph-to em { font-style: normal; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.66rem; }
 .ph-id { flex: none; width: 34px; height: 34px; border-radius: 12px; background: conic-gradient(from 40deg, #ff9a6a, #ff5f8d, #7a6cff, #3b6bff, #ff9a6a); }
-.ph-rows { display: grid; gap: 8px; margin: 0 4px 16px; font-size: 0.8rem; }
-.ph-rows div { display: flex; justify-content: space-between; color: #8f9bd0; } .ph-rows b { color: #fff; font-weight: 700; }
-.ph-send { position: relative; height: 48px; border-radius: 16px; font-weight: 700; font-size: 0.94rem; color: #fff; background: linear-gradient(135deg, #5b8cff, #3b55e6); box-shadow: 0 12px 24px rgba(59, 85, 230, 0.45); }
-.ph-send > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 7px; }
-.ph-send-b { opacity: 0; }
-.ph-status-card { margin-top: 16px; padding: 14px 16px; border-radius: 20px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
-.ph-status-card p { margin: 0 0 10px; font: 800 0.8rem 'Outfit', sans-serif; color: #fff; }
-.ph-status-card ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; position: relative; }
-.ph-status-card ol::before { content: ''; position: absolute; left: 10px; top: 12px; bottom: 12px; width: 2px; background: rgba(255, 255, 255, 0.12); }
-.ph-status-card li { position: relative; display: flex; align-items: center; gap: 12px; font-size: 0.84rem; font-weight: 600; color: #fff; }
-.ph-status-card li i { position: relative; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2ebe6e; color: #fff; }
-.ph-status-card li i .ph-ic { width: 13px; height: 13px; stroke-width: 3; }
-.ph-status-card li i u { position: absolute; inset: -2px; border-radius: 50%; border: 2px solid transparent; border-top-color: #9fbbff; opacity: 0; }
-
+.ph-film { padding: 0; }
+.ph-film > div { position: absolute; inset: 0; padding: 62px 22px 26px; opacity: 0; transform: scale(0.985); filter: blur(4px); pointer-events: none; transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1), filter 0.5s ease; }
+.ph-film.sc0 .sc-a, .ph-film.sc1 .sc-b, .ph-film.sc2 .sc-c, .ph-film.sc3 .sc-d { opacity: 1; transform: none; filter: none; }
+.ph-kick { margin: 0 0 4px; font: 600 0.62rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: #5b4fe0; }
+.ph-film h4 { font-weight: 700; font-size: 1.45rem; margin-bottom: 16px; }
+.ph-youSend { margin-top: 38px; font: 600 0.62rem ui-monospace, Menlo, monospace; letter-spacing: 0.14em; text-transform: uppercase; }
+.ph-big { margin: 6px 0 10px; text-align: center; font: 700 3.9rem/1 'Outfit', sans-serif; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.ph-big .ph-dec { font-size: 1em; color: #a9b1cc; font-weight: 700; }
+.ph-big-c { font-size: 3rem; margin-top: 18px; } .ph-big-c em { font: 700 0.8rem 'Plus Jakarta Sans', sans-serif; letter-spacing: 0.04em; vertical-align: 18px; margin-left: 6px; font-style: normal; color: #3b6bff; }
+.ph-pill { margin: 0 auto 12px; width: max-content; padding: 6px 14px; border-radius: 999px; background: rgba(91, 79, 224, 0.1); font: 600 0.72rem ui-monospace, Menlo, monospace; color: #4a40c8; }
+.ph-pill span { font-weight: 700; }
+.ph-film .ph-hint { margin: 0; }
+.ph-from { position: absolute; left: 22px; right: 22px; bottom: 88px; display: flex; align-items: center; gap: 11px; font-size: 0.8rem; color: #0c1445; }
+.ph-from b { display: block; font-weight: 700; } .ph-from small { color: #6b7aa3; font-size: 0.7rem; }
+.ph-from-ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #0c1445; color: #fff; font: 800 0.9rem 'Outfit', sans-serif; }
+.ph-sendbtn { position: absolute; left: 22px; right: 22px; bottom: 28px; height: 52px; border-radius: 16px; background: #4a40e0; box-shadow: 0 14px 26px -8px rgba(74, 64, 224, 0.6); }
+.ph-ghostbtn { position: absolute; left: 22px; right: 22px; bottom: 28px; height: 50px; border-radius: 16px; background: #4a40e0; box-shadow: 0 14px 26px -8px rgba(74, 64, 224, 0.6); }
+/* settling */
+.sc-b .ph-center { text-align: center; }
+.ph-chip { margin: 14px auto 0; width: max-content; padding: 7px 14px; border-radius: 12px; background: #0c1445; color: #fff; font: 600 0.72rem ui-monospace, Menlo, monospace; }
+.ph-orbit { position: relative; height: 210px; margin-top: 30px; }
+.ph-ring { position: absolute; left: 50%; top: 50%; border-radius: 50%; border: 1.5px solid rgba(74, 64, 224, 0.3); transform: translate(-50%, -50%); }
+.ph-ring.r1 { width: 112px; height: 112px; } .ph-ring.r2 { width: 164px; height: 164px; border-color: rgba(74, 64, 224, 0.12); } .ph-ring.r3 { width: 214px; height: 214px; border-color: rgba(74, 64, 224, 0.07); }
+.ph-hub { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 78px; height: 78px; margin: -39px 0 0 -39px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #6a5cf0, #2b2594); box-shadow: 0 16px 30px -8px rgba(60, 50, 200, 0.6); color: #fff; font: 800 1.9rem 'Outfit', sans-serif; }
+.ph-end { position: absolute; top: 50%; display: grid; place-items: center; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; background: #fff; box-shadow: 0 8px 18px -8px rgba(40, 70, 160, 0.5), inset 0 0 0 1.5px rgba(74, 64, 224, 0.2); font: 700 0.62rem 'Plus Jakarta Sans', sans-serif; font-style: normal; color: #4a40c8; }
+.ph-end i { font-style: normal; }
+.ph-end-l { left: -2px; } .ph-end-r { right: -2px; }
+.ph-cap { position: absolute; top: calc(50% + 28px); font-size: 0.62rem; line-height: 1.25; text-align: center; color: #6b7aa3; width: 64px; }
+.ph-cap b { display: block; font: 600 0.58rem ui-monospace, Menlo, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: #0c1445; }
+.ph-cap-l { left: -14px; } .ph-cap-r { right: -14px; }
+.ph-coin { position: absolute; top: 50%; left: 0; width: 24px; height: 24px; margin: -12px 0 0 8px; display: grid; place-items: center; border-radius: 50%; background: #2ebe6e; color: #fff; font: 800 0.8rem 'Outfit', sans-serif; box-shadow: 0 6px 12px -4px rgba(46, 190, 110, 0.7); opacity: 0; }
+.ph-steps3 { display: flex; justify-content: center; gap: 14px; margin-top: 22px; font-size: 0.7rem; font-weight: 600; color: #6b7aa3; }
+.ph-steps3 span { display: inline-flex; align-items: center; gap: 6px; }
+.ph-steps3 i { width: 12px; height: 12px; border-radius: 50%; background: rgba(12, 20, 69, 0.12); transition: background 0.3s; }
+.ph-film.sc1 .t1 i { background: #2ebe6e; }
+/* received */
+.sc-c { text-align: center; }
+.ph-check { position: relative; display: grid; place-items: center; width: 92px; height: 92px; margin: 34px auto 0; border-radius: 50%; background: #4a40e0; color: #fff; box-shadow: 0 18px 34px -8px rgba(74, 64, 224, 0.6); }
+.ph-check .ph-ic { width: 40px; height: 40px; stroke-width: 3; }
+.ph-check i { position: absolute; inset: -16px; border-radius: 50%; background: rgba(74, 64, 224, 0.12); z-index: -1; }
+.ph-ok { margin-top: 26px; color: #1f8d4d; }
+.ph-to-c { margin: 14px 0 0; text-align: left; }
+/* splash */
+.sc-d { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; background: radial-gradient(260px 200px at 80% 10%, rgba(255, 150, 210, 0.55), transparent 70%), radial-gradient(260px 220px at 10% 95%, rgba(255, 140, 90, 0.5), transparent 70%), linear-gradient(160deg, #3b5cff, #4a2fc8 60%, #7a2fc0); padding: 0 !important; }
+.ph-logo-xl { width: 64px; height: 64px; border-radius: 20px; font-size: 2rem; background: rgba(255, 255, 255, 0.2); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.4); }
+.ph-splash-t { margin: 16px 0 6px; font: 800 2rem 'Outfit', sans-serif; letter-spacing: -0.02em; }
+.ph-splash-s { margin: 0; font-size: 0.84rem; opacity: 0.85; max-width: 18ch; }
+/* the splash is dark, so the status bar goes light with it */
+.ph-screen:has(.sc3.on) .ph-status { color: #fff; } .ph-screen:has(.sc3.on) .ph-sig i { background: #fff; } .ph-screen:has(.sc3.on) .ph-sig b { border-color: #fff; background: linear-gradient(90deg, #fff 72%, transparent 72%); }
+/* tap cursor, shared by the screens */
+.ph-cursor { position: absolute; z-index: 6; left: 0; top: 0; width: 22px; height: 22px; opacity: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 3l14 8-6 1.6L9.6 19z' fill='%23111' stroke='%23fff' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35)); }
 
 /* airy light screens: pale blue ground, white tiles, one dark-ink hierarchy */
 .ph-screen { color: #0c1445; background: linear-gradient(180deg, #f3f6ff, #eaf0ff); }
@@ -473,19 +539,23 @@ html[data-mo-theme='dark'] .ps-stage::before { background: radial-gradient(360px
   .ph-view.on .ph-toast { animation: ph-toast 4.2s 1.5s both; }
   .ph-view.on .ph-tx-new { animation: ph-flash 2.4s 1.9s both; }
   .ph-view.on .ph-send { animation: ph-press 0.35s 0.9s both; }
-  .ph-view.on .ph-send { animation: ph-press 0.35s 0.9s both, ph-green 0.3s 1.1s both; }
-  .ph-view.on .ph-send-a { animation: ph-out 0.25s 1.1s both; }
-  .ph-view.on .ph-send-b { animation: ph-in 0.3s 1.2s both; }
-  .ph-view.on .ph-status-card { animation: ph-rise 0.5s 1.2s both; }
-  .ph-view.on .s1 > i, .ph-view.on .s1 > span { animation: ph-pop 0.35s 1.7s both; }
-  .ph-view.on .s2 > i { background: rgba(12, 20, 69, 0.12); animation: ph-pop 0.35s 2.1s both, ph-ok 0.01s 3.3s both; }
-  .ph-view.on .s2 > span { animation: ph-in 0.3s 2.1s both; }
-  .ph-view.on .s2 > i .ph-ic { opacity: 0; animation: ph-in 0.3s 3.3s both; }
-  .ph-view.on .s2 > i u { animation: ph-spin 0.6s 2.1s linear 2, ph-show 1.2s 2.1s both; }
-  .ph-view.on .s3 > i { background: rgba(12, 20, 69, 0.12); animation: ph-pop 0.35s 3.5s both, ph-ok 0.01s 4.4s both; }
-  .ph-view.on .s3 > span { animation: ph-in 0.3s 3.5s both; }
-  .ph-view.on .s3 > i .ph-ic { opacity: 0; animation: ph-in 0.3s 4.4s both; }
+  .ph-film.sc0 .ph-cursor { animation: ph-cur 3.4s 0.2s both; }
+  .ph-film.sc0 .ph-sendbtn { animation: ph-press 0.3s 2.7s both; }
+  .ph-film.sc0 .ph-big span:first-child { animation: ph-rise 0.6s both; }
+  .ph-film.sc1 .ph-coin { animation: ph-fly 2.6s 0.5s ease-in-out both; }
+  .ph-film.sc1 .ph-ring.r1 { animation: ph-pulse 2.4s infinite; } .ph-film.sc1 .ph-ring.r2 { animation: ph-pulse 2.4s 0.5s infinite; } .ph-film.sc1 .ph-ring.r3 { animation: ph-pulse 2.4s 1s infinite; }
+  .ph-film.sc1 .t2 i { animation: ph-dot 0.3s 1.3s both; } .ph-film.sc1 .t3 i { animation: ph-dot 0.3s 2.8s both; }
+  .ph-film.sc2 .ph-check { animation: ph-pop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+  .ph-film.sc2 .ph-check i { animation: ph-halo 1.6s 0.2s ease-out infinite; }
+  .ph-film.sc2 .ph-big-c { animation: ph-rise 0.6s 0.3s both; }
+  .ph-film.sc2 .ph-to-c { animation: ph-rise 0.6s 0.5s both; }
+  .ph-film.sc3 .ph-logo-xl { animation: ph-pop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
 }
+@keyframes ph-cur { 0% { opacity: 0; transform: translate(220px, 330px); } 20% { opacity: 1; } 70%, 88% { opacity: 1; transform: translate(150px, 520px); } 100% { opacity: 0; transform: translate(150px, 520px); } }
+@keyframes ph-fly { 0% { opacity: 0; transform: translateX(0); } 12% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; transform: translateX(206px); } }
+@keyframes ph-pulse { 0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.92); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12); } }
+@keyframes ph-dot { to { background: #2ebe6e; } }
+@keyframes ph-halo { 0% { transform: scale(0.85); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
 @keyframes ph-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes ph-caret { 50% { opacity: 0; } }
 @keyframes ph-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
