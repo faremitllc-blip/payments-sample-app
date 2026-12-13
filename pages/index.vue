@@ -100,34 +100,9 @@
       <RailFlow />
     </div>
 
-    <section class="fm-band">
-      <div class="fm-wrap">
-        <h2>Three steps from sign up to sent.</h2>
-        <ol class="fm-steps">
-          <li>
-            <span class="fm-step-number" aria-hidden="true">1</span>
-            <h3>Sign up</h3>
-            <p>Use your email and a password. It takes under a minute.</p>
-          </li>
-          <li>
-            <span class="fm-step-number" aria-hidden="true">2</span>
-            <h3>Create your wallet</h3>
-            <p>
-              One tap gives you an address that is yours to share. Verify your
-              identity to add bank details.
-            </p>
-          </li>
-          <li>
-            <span class="fm-step-number" aria-hidden="true">3</span>
-            <h3>Get paid and send</h3>
-            <p>
-              Receive by bank transfer or USDC, then send USDC to any wallet
-              address.
-            </p>
-          </li>
-        </ol>
-      </div>
-    </section>
+    <div class="fm-wrap">
+      <PhoneSteps :signup="session ? '/wallet' : '/signup'" :wallet="walletLink" />
+    </div>
   </div>
 </template>
 
