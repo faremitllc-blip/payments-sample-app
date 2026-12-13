@@ -194,101 +194,136 @@
 
       <!-- Step 3: accounts -->
       <template v-else>
-        <div class="mo-bank-grid mt-4">
-          <section
+        <!-- Account cards: pick one, its details open underneath -->
+        <div class="bk-cards" role="tablist" aria-label="Your bank accounts">
+          <button
             v-for="item in currencies"
             :key="item.currency"
-            class="mo-card"
+            type="button"
+            role="tab"
+            class="bk-card"
+            :class="[`bk-${item.currency}`, { sel: selected === item.currency, off: !item.account }]"
+            :aria-selected="selected === item.currency"
+            @click="selected = item.currency"
           >
-            <div class="mo-card-head">
+            <span class="bk-top">
+              <FlagIcon :code="item.info.code" :size="40" />
+              <span class="bk-cur"><b>{{ item.info.code }}</b><small>{{ item.info.name }}</small></span>
+              <span v-if="selected === item.currency" class="bk-pill">Selected<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
+            </span>
+            <span class="bk-mid">
+              <small>{{ item.account ? 'Account' : 'Account' }}</small>
+              <b>{{ item.account ? last4(item.account) : 'Not opened yet' }}</b>
+            </span>
+            <span class="bk-bot">
+              <span><b>{{ item.account ? holder(item.account) : 'Your name' }}</b><small>{{ item.info.how }}</small></span>
+              <span class="bk-partner">{{ partner }}</span>
+            </span>
+          </button>
+        </div>
+
+        <div v-for="item in currencies.filter((c) => c.currency === selected)" :key="item.currency" class="bk-sheet">
+          <div class="bk-head">
+            <FlagIcon :code="item.info.code" :size="44" />
+            <div>
               <h2>{{ item.info.code }} account</h2>
-              <span class="mo-muted">{{ item.info.how }}</span>
+              <p>{{ item.info.name }} · {{ item.info.how }}</p>
             </div>
+            <v-btn
+              v-if="item.account"
+              class="ml-auto"
+              size="small"
+              variant="tonal"
+              color="primary"
+              :prepend-icon="copiedKey === item.currency + 'all' ? 'mdi-check' : 'mdi-content-copy'"
+              @click="copyRow(item.currency + 'all', allText(item.account))"
+            >
+              {{ copiedKey === item.currency + 'all' ? 'Copied' : 'Copy all' }}
+            </v-btn>
+          </div>
 
-            <template v-if="item.account">
-              <dl class="mo-dep">
-                <div v-for="row in rows(item.account)" :key="row.key">
-                  <dt>{{ row.label }}</dt>
-                  <dd>
-                    <span>{{ row.value }}</span>
-                    <v-btn
-                      v-if="row.copyable"
-                      size="x-small"
-                      variant="text"
-                      :icon="copiedKey === item.currency + row.key ? 'mdi-check' : 'mdi-content-copy'"
-                      :aria-label="`Copy ${row.label}`"
-                      @click="copyRow(item.currency + row.key, row.value)"
-                    />
-                  </dd>
-                </div>
-              </dl>
-              <p class="mo-muted mt-3">
-                <template v-if="item.account.placeholder">
-                  Test account. Not connected to a wallet yet.
-                </template>
-                <template v-else>
-                  {{ item.info.name }} sent here are converted to USDC and
-                  delivered to your Mondo wallet.
-                </template>
-              </p>
-              <p v-if="item.info.note" class="mo-muted mt-2">
-                {{ item.info.note }}
-              </p>
-              <div v-if="!live" class="mo-bank-row mt-3">
-                <v-btn
-                  size="small"
-                  variant="tonal"
-                  color="secondary"
-                  :loading="busyCurrency === item.currency"
-                  @click="fakeDeposit(item.currency)"
-                >
-                  Simulate a 100 {{ item.info.code }} deposit
-                </v-btn>
+          <template v-if="item.account">
+            <dl class="bk-rows">
+              <div v-for="row in rows(item.account)" :key="row.key" class="bk-row">
+                <dt>{{ row.label }}</dt>
+                <dd>
+                  <span>{{ row.value }}</span>
+                  <button
+                    v-if="row.copyable"
+                    type="button"
+                    class="bk-copy"
+                    :class="{ done: copiedKey === item.currency + row.key }"
+                    :aria-label="`Copy ${row.label}`"
+                    @click="copyRow(item.currency + row.key, row.value)"
+                  >
+                    <v-icon size="16">{{ copiedKey === item.currency + row.key ? 'mdi-check' : 'mdi-content-copy' }}</v-icon>
+                  </button>
+                </dd>
               </div>
-            </template>
-
-            <template v-else>
-              <p class="mo-muted mb-4">
-                Get {{ item.info.name }} bank details of your own.
-              </p>
-              <p v-if="item.info.note" class="mo-muted mb-4">
-                {{ item.info.note }}
-              </p>
-              <v-alert
-                v-if="item.approval === 'missing'"
-                type="warning"
+            </dl>
+            <p class="bk-note">
+              <template v-if="item.account.placeholder">
+                Test account. Not connected to a wallet yet.
+              </template>
+              <template v-else>
+                {{ item.info.name }} sent here are converted to USDC and delivered to your Mondo wallet.
+              </template>
+            </p>
+            <p v-if="item.info.note" class="bk-note">{{ item.info.note }}</p>
+            <div v-if="!live" class="mo-bank-row mt-3">
+              <v-btn
+                size="small"
                 variant="tonal"
-                class="mb-4"
-              >
-                {{ item.info.code }} accounts are not enabled on your profile yet.
-                <template v-if="item.currency === 'eur'">
-                  Euro accounts need a proof of address.
-                </template>
-                <template v-else>
-                  Please contact support and we will look into it.
-                </template>
-              </v-alert>
-              <v-btn
-                v-if="item.approval === 'missing' && item.currency === 'eur'"
-                color="primary"
-                variant="flat"
-                :loading="busyCurrency === 'eur'"
-                @click="euroVerification"
-              >
-                Complete euro verification
-              </v-btn>
-              <v-btn
-                v-else
-                color="primary"
-                variant="flat"
-                :disabled="item.approval === 'missing'"
+                color="secondary"
                 :loading="busyCurrency === item.currency"
-                @click="open(item.currency)"
+                @click="fakeDeposit(item.currency)"
               >
-                Open {{ item.info.code }} account
+                Simulate a 100 {{ item.info.code }} deposit
               </v-btn>
-            </template>
-          </section>
+            </div>
+          </template>
+
+          <template v-else>
+            <p class="bk-note">Get {{ item.info.name }} bank details of your own.</p>
+            <p v-if="item.info.note" class="bk-note">{{ item.info.note }}</p>
+            <v-alert
+              v-if="item.approval === 'missing'"
+              type="warning"
+              variant="tonal"
+              class="my-3"
+            >
+              {{ item.info.code }} accounts are not enabled on your profile yet.
+              <template v-if="item.currency === 'eur'">
+                Euro accounts need a proof of address.
+              </template>
+              <template v-else>
+                Please contact support and we will look into it.
+              </template>
+            </v-alert>
+            <v-btn
+              v-if="item.approval === 'missing' && item.currency === 'eur'"
+              color="primary"
+              variant="flat"
+              :loading="busyCurrency === 'eur'"
+              @click="euroVerification"
+            >
+              Complete euro verification
+            </v-btn>
+            <v-btn
+              v-else
+              color="primary"
+              variant="flat"
+              size="large"
+              class="mt-3"
+              :disabled="item.approval === 'missing'"
+              :loading="busyCurrency === item.currency"
+              @click="open(item.currency)"
+            >
+              Open {{ item.info.code }} account
+            </v-btn>
+          </template>
+
+          <p class="bk-by">In partnership with <b>{{ partner }}</b></p>
         </div>
 
         <section v-if="deposits.length > 0" class="mo-card mt-5">
@@ -318,6 +353,7 @@ import {
   depositRows,
   endorsementState,
   kycHeadline,
+  BANK_PARTNER,
   type BankCurrency,
 } from '~/utils/bank'
 
@@ -354,6 +390,24 @@ const error = ref('')
 const fullName = ref('')
 const type = ref<'individual' | 'business'>('individual')
 const copiedKey = ref('')
+const partner = BANK_PARTNER
+const selected = ref<BankCurrency>('usd')
+
+function plain(account: { instructions: Record<string, unknown> }) {
+  return depositRows(account.instructions)
+}
+function last4(account: { instructions: Record<string, unknown> }) {
+  const row = plain(account).find((r) => ['bank_account_number', 'account_number', 'iban'].includes(r.key))
+  const digits = (row?.value || '').replace(/\s+/g, '')
+  return digits ? '•••• ' + digits.slice(-4) : '•••• ••••'
+}
+function holder(account: { instructions: Record<string, unknown> }) {
+  const row = plain(account).find((r) => ['account_holder_name', 'bank_beneficiary_name'].includes(r.key))
+  return row?.value || 'Your name'
+}
+function allText(account: { instructions: Record<string, unknown> }) {
+  return plain(account).filter((r) => r.copyable).map((r) => `${r.label}: ${r.value}`).join('\n')
+}
 
 const headline = computed(() =>
   status.value
@@ -464,6 +518,8 @@ onMounted(async () => {
     const wallets = loadWallet()
     await load()
     loading.value = false
+    const firstOpen = accounts.value[0]?.currency as BankCurrency | undefined
+    if (firstOpen) selected.value = firstOpen
     // The history is not needed to show the details, so it loads after them.
     if (status.value?.approved) {
       loadDeposits().catch(() => undefined)
@@ -478,3 +534,44 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+.bk-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; padding: 8px 4px 18px; }
+.bk-card { position: relative; display: grid; grid-template-rows: auto 1fr auto; min-height: 210px; padding: 18px 18px 0; border: 0; border-radius: 26px; overflow: hidden; text-align: left; cursor: pointer; color: #fff; font: inherit; isolation: isolate;
+  background: var(--g); box-shadow: 0 22px 36px -18px var(--sh), 0 2px 6px rgba(12, 20, 69, 0.12); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1), box-shadow 0.35s; }
+.bk-card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(180px 120px at 85% 0%, rgba(255, 255, 255, 0.35), transparent 70%); }
+.bk-card::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; z-index: -1; background: #0d1020; clip-path: polygon(0 34%, 100% 0, 100% 100%, 0 100%); }
+.bk-card:hover { transform: translateY(-4px); }
+.bk-card.sel { transform: translateY(-6px); box-shadow: 0 30px 44px -18px var(--sh), 0 0 0 3px rgba(255, 255, 255, 0.9), 0 0 0 5px var(--ring); }
+.bk-card:focus-visible { outline: 3px solid #5b8cff; outline-offset: 4px; }
+.bk-card.off { filter: saturate(0.7); }
+.bk-usd { --g: linear-gradient(135deg, #5b3fe0, #3b6bff 55%, #4aa8ff); --sh: rgba(59, 80, 230, 0.6); --ring: #3b6bff; }
+.bk-eur { --g: linear-gradient(135deg, #0a2a8f, #1f5bff 55%, #36d1dc); --sh: rgba(20, 70, 200, 0.6); --ring: #1f5bff; }
+.bk-gbp { --g: linear-gradient(135deg, #c2255c, #8f3fe0 55%, #5b6bff); --sh: rgba(150, 50, 200, 0.6); --ring: #8f3fe0; }
+.bk-top { display: flex; align-items: center; gap: 12px; }
+.bk-cur { display: grid; line-height: 1.15; } .bk-cur b { font: 800 1.15rem 'Outfit', sans-serif; } .bk-cur small { font-size: 0.75rem; opacity: 0.85; }
+.bk-pill { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; font-weight: 700; font-size: 0.72rem; background: #0d1020; }
+.bk-pill svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.bk-mid { align-self: center; display: grid; gap: 2px; } .bk-mid small { font-size: 0.72rem; opacity: 0.85; } .bk-mid b { font: 800 1.9rem/1.1 'Outfit', sans-serif; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.bk-bot { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; padding: 0 0 16px; }
+.bk-bot > span:first-child { display: grid; line-height: 1.25; } .bk-bot b { font-size: 0.88rem; } .bk-bot small { font-size: 0.72rem; opacity: 0.75; }
+.bk-partner { font-weight: 700; font-size: 0.68rem; text-align: right; max-width: 11ch; opacity: 0.9; }
+
+.bk-sheet { margin-top: 6px; padding: 24px; border-radius: 28px; background: var(--fm-card, #fff); box-shadow: 0 0 0 1px rgba(12, 20, 69, 0.07), 0 24px 40px -24px rgba(40, 70, 160, 0.35); }
+.bk-head { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; } .bk-head h2 { margin: 0; font: 800 1.3rem 'Outfit', sans-serif; } .bk-head p { margin: 2px 0 0; font-size: 0.85rem; opacity: 0.65; }
+.bk-rows { margin: 0; }
+.bk-row { display: grid; grid-template-columns: minmax(110px, 1fr) 2fr; gap: 12px; align-items: center; padding: 14px 0; border-top: 1px solid rgba(128, 140, 190, 0.2); }
+.bk-row:first-child { border-top: 0; }
+.bk-row dt { font-size: 0.82rem; opacity: 0.65; }
+.bk-row dd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; word-break: break-word; }
+.bk-copy { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; cursor: pointer; color: #4a40e0; background: rgba(74, 64, 224, 0.1); transition: background 0.2s, color 0.2s; }
+.bk-copy:hover { background: rgba(74, 64, 224, 0.18); } .bk-copy.done { color: #fff; background: #2ebe6e; } .bk-copy:focus-visible { outline: 3px solid #5b8cff; outline-offset: 2px; }
+.bk-note { margin: 14px 0 0; font-size: 0.88rem; line-height: 1.5; opacity: 0.75; }
+.bk-by { margin: 20px 0 0; padding-top: 14px; border-top: 1px solid rgba(128, 140, 190, 0.2); font-size: 0.8rem; opacity: 0.7; }
+@media (max-width: 899px) {
+  .bk-cards { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 82%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 24px; }
+  .bk-card { scroll-snap-align: center; }
+  .bk-row { grid-template-columns: 1fr; gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .bk-card { transition: none; } }
+</style>

@@ -2,6 +2,9 @@
 
 export type BankCurrency = 'usd' | 'eur' | 'gbp'
 
+/** The partner named on the account cards. Change the text here if the wording needs to change. */
+export const BANK_PARTNER = 'Dahabshiil International'
+
 export const CURRENCY_INFO: Record<
   BankCurrency,
   { code: string; name: string; symbol: string; how: string; note?: string }

@@ -2460,6 +2460,7 @@ html[data-mo-theme='dark'] .fm.v-application {
   --fm-kelp-deep: #93afff;
   --fm-tide: #12214f;
   --fm-line: #1f2f66;
+  --fm-card: #0f1a44;
   background:
     radial-gradient(1100px 760px at 76% 22%, #14307f 0%, rgba(20, 48, 127, 0) 64%),
     #060c24 !important;
