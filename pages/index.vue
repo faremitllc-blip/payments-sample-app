@@ -101,7 +101,7 @@
     </div>
 
     <div class="fm-wrap">
-      <PhoneSteps :signup="session ? '/wallet' : '/signup'" :wallet="walletLink" />
+      <CapabilityFilm :signup="session ? '/wallet' : '/signup'" :wallet="walletLink" />
     </div>
   </div>
 </template>
