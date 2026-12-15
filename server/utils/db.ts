@@ -705,3 +705,67 @@ export async function saveAchCustomer(userId: string, customerUuid: string): Pro
     prefer: 'resolution=merge-duplicates,return=minimal',
   })
 }
+
+// ---- Compliance: audit trail and saved recipients ----
+
+export interface RecipientRow {
+  id: string
+  user_id: string
+  label: string
+  address: string
+  created_at?: string
+}
+
+/** Adds one row to the audit trail. Rows can never be changed afterwards. */
+export async function insertAuditRow(row: {
+  user_id: string | null
+  action: string
+  subject?: string | null
+  amount?: number | null
+  detail?: Record<string, unknown>
+}): Promise<void> {
+  await dbRequest('audit_log', {
+    method: 'POST',
+    body: { ...row, detail: row.detail || {} },
+    prefer: 'return=minimal',
+  })
+}
+
+/** Total USDC for one action since a time, e.g. what a user has sent in the last 24 hours. */
+export async function sumAuditAmount(
+  userId: string,
+  action: string,
+  sinceIso: string,
+): Promise<number> {
+  const rows = await dbRequest<Array<{ amount: number | string | null }>>(
+    `audit_log?user_id=eq.${encodeURIComponent(userId)}&action=eq.${encodeURIComponent(action)}` +
+      `&created_at=gte.${encodeURIComponent(sinceIso)}&select=amount&limit=1000`,
+  )
+  return rows.reduce((sum, r) => sum + (Number(r.amount) || 0), 0)
+}
+
+export async function listRecipients(userId: string): Promise<RecipientRow[]> {
+  return await dbRequest<RecipientRow[]>(
+    `recipients?user_id=eq.${encodeURIComponent(userId)}&select=*&order=created_at.desc&limit=100`,
+  )
+}
+
+export async function saveRecipient(
+  userId: string,
+  label: string,
+  address: string,
+): Promise<RecipientRow> {
+  const rows = await dbRequest<RecipientRow[]>('recipients?on_conflict=user_id,address', {
+    method: 'POST',
+    body: { user_id: userId, label, address },
+    prefer: 'resolution=merge-duplicates,return=representation',
+  })
+  return rows[0]
+}
+
+export async function deleteRecipient(userId: string, id: string): Promise<void> {
+  await dbRequest(
+    `recipients?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(userId)}`,
+    { method: 'DELETE' },
+  )
+}

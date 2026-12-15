@@ -23,6 +23,14 @@
       We may limit or refuse a service where the law requires it or where we cannot verify you.
     </p>
 
+    <h2>3a. Limits and safety checks</h2>
+    <p>
+      To keep money safe, we set limits on how much you can send each day and over 30 days. Limits are higher once your
+      identity is verified. We check destination addresses against sanctions lists before sending, we keep a record of
+      each transfer and safety decision, and we may pause, refuse or report a payment where the law requires it. If you
+      have a complaint, contact us through the support details in the app and we will reply in writing.
+    </p>
+
     <h2>4. How the service works</h2>
     <p>
       Payments are made from your own bank account through an open banking provider, which asks you to approve each

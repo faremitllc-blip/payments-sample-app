@@ -52,6 +52,28 @@
         {{ error }}
       </v-alert>
 
+      <p v-if="limits && limits.tracked" class="mo-limit" :class="{ low: dayLeft < 10 }">
+        <span>
+          You can send <b>{{ formatUsdc(String(dayLeft)) }} USDC</b> more today
+          <small>(limit {{ formatUsdc(String(limits.daily)) }} a day, {{ formatUsdc(String(limits.monthly)) }} over 30 days)</small>
+        </span>
+        <NuxtLink v-if="limits.tier === 'basic'" to="/bank" class="mo-limit-link">Raise my limits</NuxtLink>
+      </p>
+
+      <div v-if="recipients.length" class="mo-rec" role="group" aria-label="Saved recipients">
+        <button
+          v-for="r in recipients"
+          :key="r.id"
+          type="button"
+          class="mo-rec-chip"
+          :class="{ on: to.trim().toLowerCase() === r.address.toLowerCase() }"
+          @click="to = r.address"
+        >
+          <span class="mo-rec-av">{{ r.label.slice(0, 1).toUpperCase() }}</span>
+          <span>{{ r.label }}<small>{{ shortAddress(r.address) }}</small></span>
+        </button>
+      </div>
+
       <v-form class="fm-form mt-4" @submit.prevent="review">
         <v-text-field
           v-model="to"
@@ -96,9 +118,30 @@
             <span>Network</span>
             <span>{{ selected ? selected.label : wallet ? networkName(wallet.blockchain) : '' }}</span>
           </div>
+          <div class="fm-slip-row">
+            <span>Expected arrival</span>
+            <span>Usually within a minute</span>
+          </div>
+          <div class="fm-slip-row">
+            <span>Tracking</span>
+            <span>Follow it in Activity</span>
+          </div>
         </div>
+        <label v-if="!isSaved" class="mo-save">
+          <input v-model="saveIt" type="checkbox" />
+          <span>Save this recipient</span>
+        </label>
+        <v-text-field
+          v-if="!isSaved && saveIt"
+          v-model="saveName"
+          label="Name for this recipient"
+          maxlength="40"
+          density="compact"
+          autocomplete="off"
+        />
         <p class="fm-notice">
-          Transfers cannot be undone.
+          Transfers cannot be undone. We check the address against sanctions lists before sending, and
+          your limits apply.
           {{
             mode.live
               ? 'This sends real money, so check the address and network carefully.'
@@ -137,6 +180,21 @@ loadMode()
 const { wallet, mainUsdc, balances, loadWallet, loadBalance } = useWallet()
 
 const loading = ref(true)
+interface Limits { tier: string; daily: number; monthly: number; dayUsed: number; monthUsed: number; tracked: boolean }
+interface Recipient { id: string; label: string; address: string }
+const limits = ref<Limits | null>(null)
+const recipients = ref<Recipient[]>([])
+const saveIt = ref(false)
+const saveName = ref('')
+const dayLeft = computed(() =>
+  limits.value ? Math.max(0, Math.min(limits.value.daily - limits.value.dayUsed, limits.value.monthly - limits.value.monthUsed)) : 0,
+)
+const isSaved = computed(() => recipients.value.some((r) => r.address.toLowerCase() === to.value.trim().toLowerCase()))
+async function loadLimitsAndRecipients() {
+  try { limits.value = await api<Limits>('/api/limits') } catch { limits.value = null }
+  try { recipients.value = (await api<{ recipients: Recipient[] }>('/api/recipients')).recipients } catch { recipients.value = [] }
+}
+
 const to = ref('')
 const amount = ref('')
 const error = ref('')
@@ -216,6 +274,11 @@ async function send() {
     })
     sentTo.value = to.value.trim()
     sentAmount.value = amount.value.trim()
+    if (saveIt.value && saveName.value.trim() && !isSaved.value) {
+      // A failed save must never hide that the money was sent.
+      api('/api/recipients', { method: 'POST', body: { label: saveName.value.trim(), address: sentTo.value } }).catch(() => undefined)
+    }
+    loadLimitsAndRecipients()
     confirming.value = false
     result.value = true
     await loadBalance().catch(() => undefined)
@@ -227,6 +290,8 @@ async function send() {
 }
 
 function again() {
+  saveIt.value = false
+  saveName.value = ''
   to.value = ''
   amount.value = ''
   result.value = false
@@ -237,6 +302,7 @@ onMounted(async () => {
   try {
     await loadWallet()
     await loadBalance()
+    loadLimitsAndRecipients()
   } catch (err: any) {
     error.value = errorText(err)
   } finally {
@@ -246,6 +312,17 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.mo-limit { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 14px; padding: 12px 16px; border-radius: 16px; font-size: 0.9rem; background: rgba(74, 64, 224, 0.08); }
+.mo-limit.low { background: rgba(224, 140, 40, 0.14); }
+.mo-limit small { display: block; opacity: 0.7; }
+.mo-limit-link { flex: none; font-weight: 700; font-size: 0.85rem; text-decoration: none; color: #4a40e0; }
+.mo-rec { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }
+.mo-rec-chip { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 700; font-size: 0.88rem; color: inherit; text-align: left; background: rgba(128, 140, 190, 0.14); }
+.mo-rec-chip small { display: block; font-weight: 500; font-size: 0.7rem; opacity: 0.65; }
+.mo-rec-chip.on { box-shadow: inset 0 0 0 2px #4a40e0; }
+.mo-rec-chip:focus-visible { outline: 3px solid #5b8cff; outline-offset: 2px; }
+.mo-rec-av { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; font-weight: 800; background: linear-gradient(135deg, #ff9a6a, #7a6cff); }
+.mo-save { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 0.9rem; cursor: pointer; }
 .mo-send-from {
   display: block;
   margin: 8px 0 12px;
