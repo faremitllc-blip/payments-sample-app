@@ -3,6 +3,7 @@ import { isUuid, sendUsdc } from '../utils/circle'
 import { allUsdcBalances, userNetworkWallets } from '../utils/crosschain'
 import { getWalletRow } from '../utils/db'
 import { assertSpendable } from '../utils/pockets'
+import { assertWithinLimits, audit, screenAddress } from '../utils/compliance'
 
 interface TransferBody {
   to?: unknown
@@ -62,6 +63,34 @@ export default defineEventHandler(async (event) => {
   const all = await allUsdcBalances(user.id, main)
   await assertSpendable(user.id, Number(amount), Number(all.total))
 
-  const transfer = await sendUsdc(wallet, to, amount, requestId)
-  return { id: transfer.id, state: transfer.state }
+  // Safety checks before any money moves: sanctions screening, then the user's limits.
+  const screen = await screenAddress(to)
+  if (screen.blocked) {
+    await audit(user.id, 'transfer.blocked', { subject: to, amount: Number(amount), detail: { reason: screen.reason, provider: screen.provider, score: screen.score } })
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'We cannot send to this address. If you think this is a mistake, contact support.',
+    })
+  }
+  if (screen.flagged) {
+    await audit(user.id, 'transfer.flagged', { subject: to, amount: Number(amount), detail: { provider: screen.provider, score: screen.score, categories: screen.categories } })
+  }
+  await assertWithinLimits(user.id, Number(amount))
+
+  try {
+    const transfer = await sendUsdc(wallet, to, amount, requestId)
+    await audit(user.id, 'transfer.sent', {
+      subject: to,
+      amount: Number(amount),
+      detail: { transferId: transfer.id, state: transfer.state, network: wallet.blockchain, requestId },
+    })
+    return { id: transfer.id, state: transfer.state }
+  } catch (err: any) {
+    await audit(user.id, 'transfer.failed', {
+      subject: to,
+      amount: Number(amount),
+      detail: { error: err?.statusMessage || err?.message, requestId },
+    })
+    throw err
+  }
 })
