@@ -174,6 +174,33 @@ async function screenWithAnchain(address: string): Promise<ScreenResult> {
   return out
 }
 
+/**
+ * Test helper for set-up. Calls AnChain.AI and returns what came back (status, field names,
+ * a trimmed copy of the reply and how we read it). Never includes the key. Only reachable
+ * when SCREENING_DEBUG=1 is set.
+ */
+export async function anchainDiagnose(address: string) {
+  const key = process.env.ANCHAIN_API_KEY || ''
+  const base = (process.env.ANCHAIN_BASE_URL || 'https://api.anchainai.com').replace(/\/+$/, '')
+  try {
+    const res: any = await $fetch(`${base}/api/intel/address/score`, {
+      headers: { 'x-api-key': key, Accept: 'application/json' },
+      query: { proto: 'eth', address },
+      timeout: 8000,
+    })
+    const read = readAnchain(res)
+    return { ok: true, base, read, reply: String(JSON.stringify(res)).slice(0, 2500) }
+  } catch (err: any) {
+    return {
+      ok: false,
+      base,
+      status: err?.statusCode || err?.response?.status || null,
+      message: String(err?.message || '').replace(key || '\u0000', '***').slice(0, 400),
+      reply: String(JSON.stringify(err?.data ?? null)).slice(0, 1500),
+    }
+  }
+}
+
 async function screenWithChainalysis(address: string): Promise<ScreenResult> {
   try {
     const res: any = await $fetch(`https://public.chainalysis.com/api/v1/address/${encodeURIComponent(address)}`, {
