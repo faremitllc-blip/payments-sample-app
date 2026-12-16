@@ -303,6 +303,9 @@ onMounted(async () => {
     await loadWallet()
     await loadBalance()
     loadLimitsAndRecipients()
+    // Arrive from the address book with the recipient already filled in.
+    const q = useRoute().query.to
+    if (typeof q === 'string' && /^0x[a-fA-F0-9]{40}$/.test(q)) to.value = q
   } catch (err: any) {
     error.value = errorText(err)
   } finally {
