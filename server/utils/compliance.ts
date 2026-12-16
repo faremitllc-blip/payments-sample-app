@@ -108,11 +108,15 @@ function provider(): 'anchain' | 'chainalysis' | 'none' {
   return 'none'
 }
 
-/** Pulls the score and categories out of an AnChain.AI response without assuming one exact shape. */
+/**
+ * Pulls the score and categories out of an AnChain.AI response without assuming one exact shape.
+ * It looks for `score` / `risk_score` and for category-like lists (`category`, `categories`,
+ * `risk_factors`, `detail`, `labels`, `tags`) at the top level and inside any wrapper object
+ * (such as `data` or `result`), down to four levels.
+ */
 export function readAnchain(res: any): { score: number | null; categories: string[]; shape: string[] } {
-  const d = res && typeof res === 'object' && res.data && typeof res.data === 'object' ? res.data : res
-  const raw = Number(d?.score ?? d?.risk_score)
   const cats: string[] = []
+  let score: number | null = null
   const add = (v: unknown) => {
     if (typeof v === 'string') cats.push(v.toLowerCase())
     else if (Array.isArray(v)) v.forEach(add)
@@ -122,11 +126,24 @@ export function readAnchain(res: any): { score: number | null; categories: strin
       add((v as any).name)
     }
   }
-  add(d?.category)
-  add(d?.categories)
-  add(d?.risk_factors)
-  add(d?.detail)
-  return { score: Number.isFinite(raw) ? raw : null, categories: cats, shape: d && typeof d === 'object' ? Object.keys(d) : [] }
+  const CAT_KEYS = ['category', 'categories', 'risk_factors', 'detail', 'labels', 'tags']
+  const walk = (o: any, depth: number) => {
+    if (!o || typeof o !== 'object' || depth > 4) return
+    if (score === null) {
+      for (const k of ['score', 'risk_score']) {
+        const raw = o[k]
+        if ((typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== '')) && Number.isFinite(Number(raw))) {
+          score = Number(raw)
+          break
+        }
+      }
+    }
+    for (const k of CAT_KEYS) if (k in o) add(o[k])
+    for (const v of Object.values(o)) if (v && typeof v === 'object') walk(v, depth + 1)
+  }
+  walk(res, 0)
+  const shape = res && typeof res === 'object' ? Object.keys(res) : [typeof res]
+  return { score, categories: cats, shape }
 }
 
 async function screenWithAnchain(address: string): Promise<ScreenResult> {
@@ -143,22 +160,25 @@ async function screenWithAnchain(address: string): Promise<ScreenResult> {
     res = await $fetch(`${base}/api/intel/address/score`, {
       headers: { 'x-api-key': key, Accept: 'application/json' },
       query: { proto: 'eth', address },
-      timeout: 8000,
+      timeout: 9000,
     })
   } catch (err: any) {
-    console.error('AnChain.AI screening failed', err?.statusCode, err?.message)
+    const status = err?.statusCode || err?.response?.status || 0
+    console.error('AnChain.AI screening failed', status, err?.message)
     throw createError({
       statusCode: 503,
-      statusMessage: 'We could not complete our safety check just now. Please try again in a minute.',
+      statusMessage: `We could not complete our safety check just now. Please try again in a minute. (code: ${status ? `http-${status}` : 'slow-or-unreachable'})`,
+      data: { reason: status ? `provider-http-${status}` : 'provider-unreachable-or-slow' },
     })
   }
   const read = readAnchain(res)
   if (read.score === null && read.categories.length === 0) {
     // A reply we cannot read is not a pass. Say so in the logs and stop the transfer.
-    console.error('AnChain.AI reply not understood. Top-level keys:', read.shape.join(','))
+    console.error('AnChain.AI reply not understood. Top-level keys:', read.shape.join(','), String(JSON.stringify(res)).slice(0, 600))
     throw createError({
       statusCode: 503,
-      statusMessage: 'We could not complete our safety check just now. Please try again in a minute.',
+      statusMessage: 'We could not complete our safety check just now. Please try again in a minute. (code: reply-format)',
+      data: { reason: 'reply-not-understood', keys: read.shape.slice(0, 12) },
     })
   }
   const bad = read.categories.find((c) => BAD_CATEGORIES.some((b) => c.includes(b)))

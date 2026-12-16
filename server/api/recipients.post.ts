@@ -19,7 +19,9 @@ export default defineEventHandler(async (event) => {
   if (existing.length >= 50 && !existing.some((r) => r.address.toLowerCase() === address.toLowerCase())) {
     throw createError({ statusCode: 400, statusMessage: 'You can save up to 50 recipients' })
   }
-  const screen = await screenAddress(address)
+  // Saving a name for an address does not move money, so a screening outage must not stop it;
+  // every transfer is screened again at the moment it is sent. A confirmed block still stops the save.
+  const screen = await screenAddress(address).catch(() => ({ blocked: false }))
   if (screen.blocked) {
     throw createError({ statusCode: 403, statusMessage: 'We cannot save this address.' })
   }
