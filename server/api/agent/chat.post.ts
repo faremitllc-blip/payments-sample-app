@@ -10,7 +10,7 @@ import {
   type AgentMessage,
 } from '../../utils/agentRules'
 import { cleanCredential } from '../../utils/clean'
-import { callGemini, parseGeminiReply } from '../../utils/gemini'
+import { callGemini, DEFAULT_MODEL, parseGeminiReply } from '../../utils/gemini'
 
 const MAX_STEPS = 6
 
@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: 'The assistant is not set up on the server yet',
     })
   }
-  const model = String(config.geminiModel || '').trim() || 'gemini-3.8-flash'
+  const model = String(config.geminiModel || '').trim() || DEFAULT_MODEL
 
   const body = (await readBody<{ messages?: unknown }>(event)) || {}
   const history = cleanMessages(body.messages)

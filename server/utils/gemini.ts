@@ -105,6 +105,8 @@ export function parseGeminiReply(reply: any, newId: () => string): GeminiTurn {
 // these current ones are tried next, so the assistant keeps working.
 // The light model is listed second: it is the fastest and usually the least busy.
 const FALLBACK_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash']
+// Used when GEMINI_MODEL is not set: the light model answers fastest.
+export const DEFAULT_MODEL = 'gemini-3.1-flash-lite'
 
 export async function callGemini(options: {
   apiKey: string
@@ -140,13 +142,13 @@ export async function callGemini(options: {
               tools: options.tools,
               toolConfig: { functionCallingConfig: { mode: 'AUTO' } },
               generationConfig: {
-                maxOutputTokens: 1200,
+                maxOutputTokens: 700,
                 temperature: 0.4,
                 // Little hidden "thinking" keeps answers quick. Chat does not need more.
                 ...(thinking ? { thinkingConfig: { thinkingLevel: 'low' } } : {}),
               },
             },
-            timeout: Math.min(16_000, deadline - Date.now()),
+            timeout: Math.min(11_000, deadline - Date.now()),
           },
         )
       try {
@@ -165,9 +167,7 @@ export async function callGemini(options: {
       // Anything else (bad key, bad request) would fail the same way everywhere.
       // A timeout has no status (0): the model was too slow, so try the next one.
       if (![0, 404, 429, 500, 502, 503, 504].includes(lastStatus)) break
-      if (lastStatus === 503 || lastStatus === 429) {
-        await new Promise((r) => setTimeout(r, 500))
-      }
+      // Another model is not busy just because this one is, so move straight on to it.
     }
   }
 
