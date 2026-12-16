@@ -82,7 +82,13 @@ export default defineEventHandler(async (event) => {
     await audit(user.id, 'transfer.sent', {
       subject: to,
       amount: Number(amount),
-      detail: { transferId: transfer.id, state: transfer.state, network: wallet.blockchain, requestId },
+      detail: {
+        transferId: transfer.id,
+        state: transfer.state,
+        network: wallet.blockchain,
+        requestId,
+        screening: { provider: screen.provider || 'none', score: screen.score ?? null, flagged: !!screen.flagged },
+      },
     })
     return { id: transfer.id, state: transfer.state }
   } catch (err: any) {
