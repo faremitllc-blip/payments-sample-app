@@ -43,6 +43,16 @@
       strong password and keep your login private.
     </p>
 
+    <h2>6a. The Mondo feed</h2>
+    <p>
+      The feed is optional. If you set it up, Mondo can post short notes about what you do in the app, such as "Sarah sent
+      money". You choose who sees your posts: only you, people you approve, or anyone on Mondo. Until you choose, your
+      posts stay private. A post never shows your wallet address, who you paid, or your balance. It shows an amount only if
+      you switch that on. You can turn automatic posting off, change the audience of any post, or delete a post at any time
+      in Feed. Deleted posts are removed from the feed. Public posts can be seen, copied or screenshotted by anyone who can
+      open them, and we cannot take back a picture you shared outside Mondo.
+    </p>
+
     <h2>7. Your rights</h2>
     <p>
       Depending on where you live, you may ask to see, correct, export or delete your data, or object to some uses.

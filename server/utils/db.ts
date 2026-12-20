@@ -61,7 +61,7 @@ interface DbOptions {
   prefer?: string
 }
 
-async function dbRequest<T>(
+export async function dbRequest<T>(
   path: string,
   options: DbOptions = {},
 ): Promise<T> {

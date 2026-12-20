@@ -1,3 +1,4 @@
+import { autoPost } from '../../utils/social'
 import { requireUser } from '../../utils/auth'
 import { getTopupRow, updateTopupRow } from '../../utils/db'
 import { findStatus } from '../../utils/meld'
@@ -20,6 +21,7 @@ export default defineEventHandler(async (event) => {
     const s = await findStatus(id)
     if (s.status === 'done') {
       await updateTopupRow(id, { status: 'credited', ...(s.usdc ? { usdc_amount: s.usdc } : {}) })
+      await autoPost(row.user_id, 'topup', { ref: id, amount: Number(s.usdc) || undefined })
       return { status: 'credited', usdc: s.usdc }
     }
     if (s.status === 'stopped') {

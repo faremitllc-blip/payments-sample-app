@@ -60,6 +60,7 @@
           </header>
 
           <slot />
+          <SocialPrompt />
         </div>
       </div>
     </v-main>
@@ -99,6 +100,7 @@ const mainItems = [
   { to: '/properties', label: 'Properties', icon: 'mdi-home-city-outline' },
   { to: '/bank', label: 'Bank', icon: 'mdi-bank-outline' },
   { to: '/activity', label: 'Activity', icon: 'mdi-receipt-text-outline' },
+  { to: '/feed', label: 'Feed', icon: 'mdi-account-group-outline' },
 ]
 
 const accountItems = [
@@ -127,6 +129,7 @@ const titles: Record<string, string> = {
   '/pay': 'Pay with Mondo',
   '/bank': 'Bank accounts',
   '/activity': 'Activity',
+  '/feed': 'Feed',
   '/profile': 'Profile',
   '/kyc': 'KYC status',
   '/verify': 'Identity check',

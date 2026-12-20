@@ -1,3 +1,4 @@
+import { autoPost } from './social'
 import {
   executeContract,
   getBalances,
@@ -252,6 +253,7 @@ export async function advanceBridge(userId: string, transferId: string): Promise
     } else if (await confirmed('mint')) {
       state.phase = 'done'
       await save(row, state, { status: 'completed', error: null })
+      await autoPost(row.user_id, 'bridge', { ref: row.id, from: row.from_chain, to: row.to_chain, amount: Number(row.amount) })
     }
   }
 }

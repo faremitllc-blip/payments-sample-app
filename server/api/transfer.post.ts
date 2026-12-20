@@ -1,4 +1,5 @@
 import { rateLimit, requireUser } from '../utils/auth'
+import { autoPost } from '../utils/social'
 import { isUuid, sendUsdc } from '../utils/circle'
 import { allUsdcBalances, userNetworkWallets } from '../utils/crosschain'
 import { getWalletRow } from '../utils/db'
@@ -90,6 +91,7 @@ export default defineEventHandler(async (event) => {
         screening: { provider: screen.provider || 'none', score: screen.score ?? null, flagged: !!screen.flagged },
       },
     })
+    await autoPost(user.id, 'send', { ref: requestId, amount: Number(amount) })
     return { id: transfer.id, state: transfer.state }
   } catch (err: any) {
     await audit(user.id, 'transfer.failed', {

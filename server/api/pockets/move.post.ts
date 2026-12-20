@@ -1,4 +1,5 @@
 import { rateLimit, requireUser } from '../../utils/auth'
+import { autoPost } from '../../utils/social'
 import { allUsdcBalances } from '../../utils/crosschain'
 import { getWalletRow, logPocketMove, savePocketRow } from '../../utils/db'
 import { fromMicro, getPockets, toMicro } from '../../utils/pockets'
@@ -57,6 +58,9 @@ export default defineEventHandler(async (event) => {
   } catch (err: any) {
     // The balance is already saved; a missing log line must not undo it.
     console.error('Pocket move log failed', err?.statusMessage)
+  }
+  if (direction === 'in') {
+    await autoPost(user.id, 'pocket', { ref: `${user.id}-${Date.now()}`, amount: fromMicro(amount), currency })
   }
   return { currency, usdc: fromMicro(next) }
 })

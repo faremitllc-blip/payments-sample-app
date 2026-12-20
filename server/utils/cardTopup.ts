@@ -1,3 +1,4 @@
+import { autoPost } from './social'
 import { isUuid, sendUsdc, uuidFromSeed } from './circle'
 import { claimTopup, getTopupById, getWalletRow, updateTopupRow } from './db'
 import { getRates } from './fx'
@@ -52,6 +53,7 @@ export async function deliverCardTopup(topupId: string): Promise<void> {
     if (!(Number(usdc) > 0)) throw new Error('The USDC amount is zero')
     const sent = await sendUsdc(from, wallet.address, usdc, uuidFromSeed(`card-topup:${topupId}`))
     await updateTopupRow(topupId, { status: 'credited', usdc_amount: Number(usdc), usdc_tx: sent.id, error: null })
+    await autoPost(row.user_id, 'topup', { ref: topupId, amount: Number(usdc) })
   } catch (err: any) {
     // The customer has paid. Keep the reason so the USDC can be sent by hand.
     const reason = String(err?.statusMessage || err?.message || 'USDC could not be sent').slice(0, 240)

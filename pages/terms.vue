@@ -31,6 +31,14 @@
       have a complaint, contact us through the support details in the app and we will reply in writing.
     </p>
 
+    <h2>3b. Feed and posts</h2>
+    <p>
+      If you use the feed, you are responsible for what you post. Do not post anything unlawful, hateful, misleading,
+      or that shares someone else's private information, and do not use the feed to advertise or to ask people for money.
+      Links are removed from posts. Anyone can report a post. We may remove a post or limit the feed for an account that
+      breaks these rules. Posting is optional and never affects your ability to send or receive money.
+    </p>
+
     <h2>4. How the service works</h2>
     <p>
       Payments are made from your own bank account through an open banking provider, which asks you to approve each

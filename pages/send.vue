@@ -22,6 +22,9 @@
         <v-btn to="/activity" color="primary" variant="flat" class="mr-2">
           See activity
         </v-btn>
+        <v-btn variant="tonal" color="primary" class="mr-2" prepend-icon="mdi-share-variant-outline" @click="shareOpen = true">
+          Share
+        </v-btn>
         <v-btn variant="outlined" color="secondary" @click="again">
           Send another
         </v-btn>
@@ -167,6 +170,11 @@
         </div>
       </v-card>
     </v-dialog>
+
+    <ShareSheet
+      v-model="shareOpen" kind="send" :ref-id="sentRef" :meta="{ amount: Number(sentAmount) }"
+      @setup="$router.push('/feed?setup=1')"
+    />
   </div>
 </template>
 
@@ -204,6 +212,8 @@ const sending = ref(false)
 const result = ref(false)
 const sentTo = ref('')
 const sentAmount = ref('')
+const sentRef = ref('')
+const shareOpen = ref(false)
 
 // One id per transfer attempt. If a request is retried, Circle sees the same
 // id and does not send the money twice. It changes when the details change.
@@ -274,6 +284,7 @@ async function send() {
     })
     sentTo.value = to.value.trim()
     sentAmount.value = amount.value.trim()
+    sentRef.value = requestId.value
     if (saveIt.value && saveName.value.trim() && !isSaved.value) {
       // A failed save must never hide that the money was sent.
       api('/api/recipients', { method: 'POST', body: { label: saveName.value.trim(), address: sentTo.value } }).catch(() => undefined)
