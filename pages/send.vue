@@ -122,6 +122,10 @@
             <span>{{ selected ? selected.label : wallet ? networkName(wallet.blockchain) : '' }}</span>
           </div>
           <div class="fm-slip-row">
+            <span>Network fee</span>
+            <span>{{ gasSponsored ? 'Covered by Mondo' : 'Paid from your wallet' }}</span>
+          </div>
+          <div class="fm-slip-row">
             <span>Expected arrival</span>
             <span>Usually within a minute</span>
           </div>
@@ -214,6 +218,9 @@ const sentTo = ref('')
 const sentAmount = ref('')
 const sentRef = ref('')
 const shareOpen = ref(false)
+const passkey = usePasskey()
+const requestCode = ref('')
+const gasSponsored = ref(false)
 
 // One id per transfer attempt. If a request is retried, Circle sees the same
 // id and does not send the money twice. It changes when the details change.
@@ -273,6 +280,8 @@ async function send() {
   confirmError.value = ''
   sending.value = true
   try {
+    // When the person has a passkey, the phone asks for a fingerprint, face or screen lock.
+    const approvalId = await passkey.confirm('send', { to: to.value.trim(), amount: amount.value.trim() })
     await api('/api/transfer', {
       method: 'POST',
       body: {
@@ -280,6 +289,8 @@ async function send() {
         amount: amount.value.trim(),
         requestId: requestId.value,
         from: from.value || undefined,
+        approvalId: approvalId || undefined,
+        requestCode: requestCode.value || undefined,
       },
     })
     sentTo.value = to.value.trim()
@@ -317,6 +328,12 @@ onMounted(async () => {
     // Arrive from the address book with the recipient already filled in.
     const q = useRoute().query.to
     if (typeof q === 'string' && /^0x[a-fA-F0-9]{40}$/.test(q)) to.value = q
+    // Arrive from a payment request link with the amount filled in.
+    const qa = useRoute().query.amount
+    if (typeof qa === 'string' && /^\d+(\.\d{1,6})?$/.test(qa)) amount.value = qa
+    const qr = useRoute().query.req
+    if (typeof qr === 'string' && /^[A-Z0-9]{8}$/.test(qr)) requestCode.value = qr
+    api<{ gasSponsored: boolean }>('/api/security/gas').then((r) => (gasSponsored.value = r.gasSponsored)).catch(() => undefined)
   } catch (err: any) {
     error.value = errorText(err)
   } finally {

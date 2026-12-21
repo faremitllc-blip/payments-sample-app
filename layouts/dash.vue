@@ -95,6 +95,8 @@ const mainItems = [
   { to: '/send', label: 'Send', icon: 'mdi-arrow-top-right' },
   { to: '/recipients', label: 'Address book', icon: 'mdi-book-account-outline' },
   { to: '/receive', label: 'Receive', icon: 'mdi-arrow-bottom-left' },
+  { to: '/request', label: 'Request', icon: 'mdi-qrcode' },
+  { to: '/cashout', label: 'Cash out', icon: 'mdi-cash-multiple' },
   { to: '/bridge', label: 'Bridge', icon: 'mdi-swap-horizontal' },
   { to: '/currencies', label: 'Currencies', icon: 'mdi-currency-usd' },
   { to: '/properties', label: 'Properties', icon: 'mdi-home-city-outline' },
@@ -105,6 +107,7 @@ const mainItems = [
 
 const accountItems = [
   { to: '/profile', label: 'Profile', icon: 'mdi-account-circle-outline' },
+  { to: '/security', label: 'Security', icon: 'mdi-lock-outline' },
   { to: '/kyc', label: 'KYC status', icon: 'mdi-shield-account-outline' },
   { to: '/profile#identity', label: 'Identity check', icon: 'mdi-shield-check-outline' },
 ]
@@ -115,6 +118,9 @@ const titles: Record<string, string> = {
   '/send': 'Send',
   '/recipients': 'Address book',
   '/receive': 'Receive',
+  '/request': 'Request money',
+  '/cashout': 'Cash out',
+  '/security': 'Security',
   '/bridge': 'Bridge USDC',
   '/properties': 'Properties',
   '/currencies': 'Currencies',
