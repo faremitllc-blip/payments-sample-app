@@ -147,7 +147,7 @@
 }
 
 .fm-slip {
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
   border-top: 6px solid var(--fm-marigold);
   padding: 26px 26px 44px;
   -webkit-mask:
@@ -233,7 +233,7 @@
   border-radius: 20px;
   text-decoration: none;
   color: var(--fm-ink) !important;
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
   border: 1px solid var(--fm-line);
   transition: transform 160ms ease, border-color 160ms ease;
 }
@@ -282,7 +282,7 @@
   min-height: 0;
   flex-direction: row;
   align-items: flex-start;
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
   border-color: var(--fm-kelp);
 }
 
@@ -447,7 +447,7 @@
   gap: 8px;
   margin-top: 18px;
   padding: 10px 10px 10px 14px;
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
   border: 1px solid var(--fm-line);
   border-radius: 12px;
   max-width: 560px;
@@ -470,7 +470,7 @@
 }
 
 .fm-list {
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
   border: 1px solid var(--fm-line);
   border-radius: 16px;
   overflow: hidden;
@@ -621,7 +621,7 @@
   width: 264px;
   padding: 24px 16px 20px;
   overflow-y: auto;
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
   border-right: 1px solid var(--fm-line);
 }
 
@@ -734,7 +734,7 @@
 .mo-test-pill {
   padding: 8px 16px;
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
   border: 1px solid var(--fm-line);
   font-size: 0.82rem;
   font-weight: 600;
@@ -781,7 +781,7 @@
 /* Cards */
 .mo-card {
   padding: 24px;
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
   border: 1px solid var(--fm-line);
   border-radius: 20px;
   box-shadow: 0 1px 2px rgba(20, 30, 70, 0.03);
@@ -967,7 +967,7 @@
   padding: 3px;
   border: 1px solid var(--fm-line);
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
 }
 
 .mo-toggle button {
@@ -1136,7 +1136,7 @@
 }
 
 .mo-wallet-copy:hover {
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
 }
 
 .mo-wallet-actions {
@@ -1598,7 +1598,7 @@
   height: 720px;
   border: 1px solid var(--fm-line);
   border-radius: 16px;
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
 }
 
 @media (max-width: 860px) {
@@ -1788,7 +1788,7 @@
 }
 
 .mo-chip-card:hover:not(:disabled) {
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
   box-shadow: 0 8px 22px rgba(123, 109, 240, 0.16);
 }
 
@@ -2302,7 +2302,7 @@
   width: 60px;
   height: 60px;
   border-radius: 18px;
-  background: #ffffff;
+  background: var(--fm-card, #ffffff);
   color: var(--fm-kelp);
 }
 
@@ -2523,7 +2523,7 @@ html[data-mo-theme='dark'] .fm.v-application {
   display: inline-grid;
   place-items: center;
   cursor: pointer;
-  color: #0c1445;
+  color: var(--fm-ink, #0c1445);
   background: rgba(12, 20, 69, 0.06);
   border: 1px solid rgba(12, 20, 69, 0.18);
   transition: background 0.25s, border-color 0.25s, transform 0.2s;
@@ -2703,7 +2703,7 @@ html[data-mo-theme='light'] .gc { background: radial-gradient(120% 90% at 8% 0%,
 .mo-toggle { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 6px 0; }
 .mo-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .mo-toggle .mo-track { flex: none; width: 44px; height: 26px; border-radius: 999px; background: rgba(128, 140, 190, 0.45); position: relative; transition: background 0.15s; }
-.mo-toggle .mo-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(20, 20, 60, 0.35); transition: transform 0.15s; }
+.mo-toggle .mo-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--fm-card, #fff); box-shadow: 0 1px 4px rgba(20, 20, 60, 0.35); transition: transform 0.15s; }
 .mo-toggle input:checked + .mo-track { background: #4a40e0; }
 .mo-toggle input:checked + .mo-track::after { transform: translateX(18px); }
 .mo-toggle input:focus-visible + .mo-track { outline: 3px solid #4a40e0; outline-offset: 3px; }

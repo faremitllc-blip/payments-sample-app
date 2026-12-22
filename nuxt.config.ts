@@ -57,7 +57,7 @@ export default defineNuxtConfig({
     },
   },
 
-  css: ['vuetify/styles', '~/assets/css/main.css', '~/assets/css/app.css'],
+  css: ['vuetify/styles', '~/assets/css/main.css', '~/assets/css/app.css', '~/assets/css/glass.css'],
 
   plugins: ['~/plugins/vuetify.client.ts'],
 

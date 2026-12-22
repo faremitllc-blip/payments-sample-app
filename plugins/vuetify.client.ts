@@ -58,6 +58,22 @@ export default defineNuxtPlugin((nuxtApp) => {
     theme: {
       defaultTheme: 'wallet',
       themes: {
+        // The signed-in app. Dark, with Mondo's blue-to-violet as the accent.
+        glass: {
+          dark: true,
+          colors: {
+            background: '#0a0620',
+            surface: '#160f3a',
+            'surface-variant': '#241a55',
+            primary: '#6f7fff',
+            secondary: '#ff7a63',
+            accent: '#c070f0',
+            error: '#ff8f86',
+            success: '#58dba8',
+            warning: '#f7b267',
+            info: '#8fa2ff',
+          },
+        },
         wallet: {
           dark: false,
           colors: {

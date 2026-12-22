@@ -122,7 +122,7 @@ useHead({ title: 'Address book - Mondo' })
 .ab-add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 12px; align-items: start; padding: 18px; border-radius: 24px; background: var(--fm-card, #fff); box-shadow: 0 0 0 1px rgba(128, 140, 190, 0.2), 0 24px 40px -28px rgba(40, 70, 160, 0.4); }
 .ab-add .v-btn { height: 48px; }
 .ab-err { color: rgb(var(--v-theme-error)); margin: 10px 4px 0; }
-.ab-ok { margin: 12px 4px 0; color: #0a7d4f; font-weight: 600; }
+.ab-ok { margin: 12px 4px 0; color: var(--mo-good, #0a7d4f); font-weight: 600; }
 .ab-list { list-style: none; margin: 22px 0 0; padding: 6px 18px; border-radius: 28px; background: var(--fm-card, #fff); box-shadow: 0 0 0 1px rgba(128, 140, 190, 0.2), 0 24px 40px -28px rgba(40, 70, 160, 0.4); }
 .ab-row { display: flex; align-items: center; gap: 14px; padding: 14px 0; }
 .ab-row + .ab-row { border-top: 1px solid rgba(128, 140, 190, 0.18); }

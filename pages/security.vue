@@ -209,12 +209,12 @@ onMounted(load)
 .sc-list li + li { border-top: 1px solid rgba(128, 140, 190, 0.18); }
 .sc-list small { opacity: 0.6; margin-left: 4px; }
 .sc-list em { display: block; font-style: normal; font-size: 0.82rem; opacity: 0.7; }
-.sc-list em.active { color: #0a7d4f; opacity: 1; font-weight: 600; }
+.sc-list em.active { color: var(--mo-good, #0a7d4f); opacity: 1; font-weight: 600; }
 .sc-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .sc-grow { flex: 1 1 180px; }
 .sc-small { max-width: 320px; }
 .sc-card .mo-field input { width: 100%; height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(128, 140, 190, 0.45); background: transparent; color: inherit; font: inherit; }
-.sc-card .mo-field input:focus-visible { outline: 3px solid #4a40e0; outline-offset: 2px; }
+.sc-card .mo-field input:focus-visible { outline: 3px solid var(--mo-accent-text, #4a40e0); outline-offset: 2px; }
 .sc-recovery { padding: 14px 16px; border-radius: 18px; background: rgba(74, 64, 224, 0.08); display: grid; gap: 8px; }
 @media (max-width: 640px) { .sc-freeze { grid-template-columns: 1fr; } }
 </style>

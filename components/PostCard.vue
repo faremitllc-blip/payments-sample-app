@@ -59,7 +59,7 @@ function report() {
 header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
 .pc-name { font-family: Outfit, sans-serif; }
 .pc-handle, .pc-time { font-size: 0.85rem; opacity: 0.6; }
-.pc-aud { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(74, 64, 224, 0.1); color: #4a40e0; margin-left: auto; }
+.pc-aud { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: rgba(74, 64, 224, 0.1); color: var(--mo-accent-text, #4a40e0); margin-left: auto; }
 .pc-head { margin: 6px 0 0; font-weight: 600; font-size: 1.04rem; }
 .pc-body { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; opacity: 0.92; }
 footer { display: flex; align-items: center; gap: 2px; margin: 6px 0 -6px -8px; }

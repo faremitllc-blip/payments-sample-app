@@ -147,8 +147,8 @@ watch(() => props.modelValue, (open) => { if (open) load() }, { immediate: true 
 .ss-aud button { text-align: left; padding: 12px 14px; border-radius: 16px; border: 1.5px solid rgba(128, 140, 190, 0.35); background: transparent; color: inherit; cursor: pointer; display: grid; gap: 2px; }
 .ss-aud button b { font-family: Outfit, sans-serif; }
 .ss-aud button span { font-size: 0.85rem; opacity: 0.7; }
-.ss-aud button.on { border-color: #4a40e0; background: rgba(74, 64, 224, 0.09); box-shadow: 0 0 0 3px rgba(74, 64, 224, 0.15); }
-.ss-aud button:focus-visible { outline: 3px solid #4a40e0; outline-offset: 2px; }
+.ss-aud button.on { border-color: var(--mo-accent-text, #4a40e0); background: rgba(74, 64, 224, 0.09); box-shadow: 0 0 0 3px rgba(74, 64, 224, 0.15); }
+.ss-aud button:focus-visible { outline: 3px solid var(--mo-accent-text, #4a40e0); outline-offset: 2px; }
 .ss-kinds { margin: 0 0 4px 12px; }
 .ss-kinds p { margin: 4px 0; font-size: 0.85rem; opacity: 0.7; }
 .ss-note { margin: 0 0 8px 52px; font-size: 0.82rem; opacity: 0.65; }

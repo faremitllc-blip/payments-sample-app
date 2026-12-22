@@ -35,6 +35,28 @@
     <div v-else class="mo-dash">
       <h1 class="mo-sr">Dashboard</h1>
       <div class="mo-dash-main">
+        <section class="bal" aria-label="Your balance">
+          <div class="bal-top">
+            <span class="bal-net">{{ networkName(wallet.blockchain) }}</span>
+            <v-btn size="small" variant="text" :loading="refreshing" @click="refresh">Refresh</v-btn>
+          </div>
+          <p class="bal-label">Hi {{ displayName }}, you have</p>
+          <p class="bal-amount">{{ balParts.whole }}<span class="bal-cents">.{{ balParts.cents }}</span><span class="bal-unit">USDC</span></p>
+          <p v-if="balances.length > 1" class="bal-split">
+            <span v-for="b in balances" :key="b.blockchain">{{ b.label }} {{ formatUsdc(b.usdc) }}</span>
+          </p>
+          <button type="button" class="bal-addr" :aria-label="copied ? 'Address copied' : 'Copy wallet address'" @click="copy(wallet.address)">
+            <span>{{ shortAddress(wallet.address) }}</span>
+            <v-icon size="16" aria-hidden="true">{{ copied ? 'mdi-check' : 'mdi-content-copy' }}</v-icon>
+          </button>
+          <div class="bal-acts">
+            <NuxtLink v-for="a in quick" :key="a.to" :to="a.to" class="bal-act">
+              <span class="bal-act-ic"><v-icon size="24" aria-hidden="true">{{ a.icon }}</v-icon></span>
+              <span>{{ a.label }}</span>
+            </NuxtLink>
+          </div>
+        </section>
+
         <NuxtLink v-if="mode.loaded && mode.agent" to="/assistant" class="mo-insight">
           <AgentOrb size="xs" />
           <span class="mo-insight-text">
@@ -136,62 +158,6 @@
       </div>
 
       <aside class="mo-dash-side">
-        <section class="mo-card mo-wallet-card-wrap">
-          <div class="mo-card-head">
-            <h2>Your wallet</h2>
-            <v-btn
-              size="small"
-              variant="text"
-              color="secondary"
-              :loading="refreshing"
-              @click="refresh"
-            >
-              Refresh
-            </v-btn>
-          </div>
-
-          <div class="mo-wallet">
-            <div class="mo-wallet-top">
-              <span class="mo-wallet-mark" aria-hidden="true">M</span>
-              <span class="mo-wallet-net">{{ networkName(wallet.blockchain) }}</span>
-            </div>
-            <div class="mo-wallet-main">
-              <p class="mo-wallet-label">USDC balance</p>
-              <p class="mo-wallet-balance">{{ formatUsdc(usdc) }}</p>
-              <p v-if="balances.length > 1" class="mo-wallet-split">
-                <span v-for="b in balances" :key="b.blockchain">
-                  {{ b.label }} {{ formatUsdc(b.usdc) }}
-                </span>
-              </p>
-            </div>
-            <div class="mo-wallet-bottom">
-              <div class="mo-wallet-who">
-                <p class="mo-wallet-label">Name</p>
-                <p class="mo-wallet-value">{{ displayName }}</p>
-              </div>
-              <div class="mo-wallet-addr">
-                <p class="mo-wallet-label">Address</p>
-                <p class="mo-wallet-value">{{ shortAddress(wallet.address) }}</p>
-              </div>
-              <button
-                type="button"
-                class="mo-wallet-copy"
-                :aria-label="copied ? 'Address copied' : 'Copy wallet address'"
-                @click="copy(wallet.address)"
-              >
-                <v-icon size="20">{{ copied ? 'mdi-check' : 'mdi-content-copy' }}</v-icon>
-              </button>
-            </div>
-          </div>
-
-          <div class="mo-wallet-actions">
-            <v-btn to="/send" color="primary" variant="flat">Send</v-btn>
-            <v-btn to="/receive" color="secondary" variant="outlined">
-              Receive
-            </v-btn>
-          </div>
-        </section>
-
         <section v-if="bankConfigured" class="mo-card">
           <div class="mo-card-head">
             <h2>Your bank accounts</h2>
@@ -417,5 +383,16 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+})
+
+const quick = [
+  { to: '/send', label: 'Send', icon: 'mdi-arrow-top-right' },
+  { to: '/receive', label: 'Receive', icon: 'mdi-arrow-bottom-left' },
+  { to: '/request', label: 'Request', icon: 'mdi-qrcode' },
+  { to: '/cashout', label: 'Cash out', icon: 'mdi-cash-multiple' },
+]
+const balParts = computed(() => {
+  const [whole, cents = '00'] = formatUsdc(usdc.value).split('.')
+  return { whole, cents: cents.padEnd(2, '0').slice(0, 2) }
 })
 </script>

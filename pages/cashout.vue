@@ -30,10 +30,7 @@
 
     <!-- Form -->
     <section v-else-if="opt?.enabled && opt.verified" class="co-card" aria-label="New cash-out">
-      <label class="mo-field">
-        <span>Amount in USDC</span>
-        <input v-model="amount" inputmode="decimal" placeholder="e.g. 100" autocomplete="off" />
-      </label>
+      <AmountField v-model="amount" label="How much to cash out?" unit="USDC" :hint="opt ? `Between ${opt.min} and ${opt.max} USDC` : ''" :decimals="2" />
 
       <fieldset class="co-set">
         <legend>Collect at</legend>
@@ -186,13 +183,13 @@ onMounted(load)
 .co-intro { margin: 6px 0 18px; max-width: 64ch; opacity: 0.78; }
 .co-card { display: grid; gap: 16px; padding: 22px; margin-top: 16px; max-width: 680px; border-radius: 24px; background: var(--fm-card, #fff); box-shadow: 0 0 0 1px rgba(128, 140, 190, 0.2), 0 24px 40px -28px rgba(40, 70, 160, 0.4); }
 .co-card .mo-field input, .co-card .mo-field select { width: 100%; height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(128, 140, 190, 0.45); background: transparent; color: inherit; font: inherit; }
-.co-card .mo-field input:focus-visible, .co-card .mo-field select:focus-visible { outline: 3px solid #4a40e0; outline-offset: 2px; }
+.co-card .mo-field input:focus-visible, .co-card .mo-field select:focus-visible { outline: 3px solid var(--mo-accent-text, #4a40e0); outline-offset: 2px; }
 .co-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .co-set { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .co-set legend { font-size: 0.85rem; opacity: 0.75; margin-bottom: 4px; }
 .co-opt { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; cursor: pointer; border: 1px solid rgba(128, 140, 190, 0.45); }
-.co-opt.on { border-color: #4a40e0; background: rgba(74, 64, 224, 0.08); }
-.co-opt input { accent-color: #4a40e0; }
+.co-opt.on { border-color: var(--mo-accent-text, #4a40e0); background: rgba(74, 64, 224, 0.08); }
+.co-opt input { accent-color: var(--mo-accent-text, #4a40e0); }
 .co-sum { display: grid; gap: 6px; padding: 14px 16px; border-radius: 16px; background: rgba(74, 64, 224, 0.08); }
 .co-sum div { display: flex; justify-content: space-between; gap: 12px; }
 .co-sum .tot { font-family: Outfit, sans-serif; font-size: 1.1rem; padding-top: 6px; border-top: 1px solid rgba(128, 140, 190, 0.3); }
@@ -213,8 +210,8 @@ onMounted(load)
 .co-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .co-who b { font-family: Outfit, sans-serif; }
 .co-who span { font-size: 0.84rem; opacity: 0.65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.co-pill { flex: none; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: rgba(74, 64, 224, 0.12); color: #4a40e0; }
-.co-pill.paid { background: rgba(10, 125, 79, 0.14); color: #0a7d4f; }
+.co-pill { flex: none; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: rgba(74, 64, 224, 0.12); color: var(--mo-accent-text, #4a40e0); }
+.co-pill.paid { background: rgba(10, 125, 79, 0.14); color: var(--mo-good, #0a7d4f); }
 .co-pill.failed, .co-pill.refunded { background: rgba(128, 140, 190, 0.2); color: inherit; }
 @media (max-width: 640px) { .co-two { grid-template-columns: 1fr; } .co-code { font-size: 2.2rem; } }
 </style>

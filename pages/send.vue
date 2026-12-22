@@ -40,10 +40,7 @@
           </option>
         </select>
       </label>
-      <p class="fm-balance-label">
-        Available<template v-if="selected"> on {{ selected.label }}</template>:
-        <strong>{{ formatUsdc(availableUsdc) }} USDC</strong>
-      </p>
+      <p v-if="selected && sources.length > 1" class="fm-balance-label">On {{ selected.label }}</p>
 
       <v-alert
         v-if="error"
@@ -86,13 +83,7 @@
           autocapitalize="off"
           spellcheck="false"
         />
-        <v-text-field
-          v-model="amount"
-          label="Amount (USDC)"
-          inputmode="decimal"
-          autocomplete="off"
-          placeholder="0.00"
-        />
+        <AmountField v-model="amount" label="How much?" unit="USDC" :hint="`Available ${formatUsdc(availableUsdc)} USDC`" :decimals="6" />
         <v-btn
           type="submit"
           size="x-large"
@@ -346,11 +337,11 @@ onMounted(async () => {
 .mo-limit { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 14px; padding: 12px 16px; border-radius: 16px; font-size: 0.9rem; background: rgba(74, 64, 224, 0.08); }
 .mo-limit.low { background: rgba(224, 140, 40, 0.14); }
 .mo-limit small { display: block; opacity: 0.7; }
-.mo-limit-link { flex: none; font-weight: 700; font-size: 0.85rem; text-decoration: none; color: #4a40e0; }
+.mo-limit-link { flex: none; font-weight: 700; font-size: 0.85rem; text-decoration: none; color: var(--mo-accent-text, #4a40e0); }
 .mo-rec { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }
 .mo-rec-chip { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 700; font-size: 0.88rem; color: inherit; text-align: left; background: rgba(128, 140, 190, 0.14); }
 .mo-rec-chip small { display: block; font-weight: 500; font-size: 0.7rem; opacity: 0.65; }
-.mo-rec-chip.on { box-shadow: inset 0 0 0 2px #4a40e0; }
+.mo-rec-chip.on { box-shadow: inset 0 0 0 2px var(--mo-accent-text, #4a40e0); }
 .mo-rec-chip:focus-visible { outline: 3px solid #5b8cff; outline-offset: 2px; }
 .mo-rec-av { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #fff; font-weight: 800; background: linear-gradient(135deg, #ff9a6a, #7a6cff); }
 .mo-save { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 0.9rem; cursor: pointer; }

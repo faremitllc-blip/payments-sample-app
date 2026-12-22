@@ -276,7 +276,7 @@ onMounted(async () => {
 .fd-setup p { margin: 2px 0 0; opacity: 0.75; }
 .fd-compose { display: flex; align-items: center; gap: 12px; }
 .fd-fake { flex: 1; text-align: left; padding: 12px 16px; border-radius: 999px; border: 1px solid rgba(128, 140, 190, 0.35); background: transparent; color: inherit; opacity: 0.7; font: inherit; cursor: text; }
-.fd-fake:focus-visible { outline: 3px solid #4a40e0; outline-offset: 2px; }
+.fd-fake:focus-visible { outline: 3px solid var(--mo-accent-text, #4a40e0); outline-offset: 2px; }
 .fd-search { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(128, 140, 190, 0.35); }
 .fd-search input { flex: 1; min-width: 0; min-height: 44px; border: 0; outline: 0; background: none; color: inherit; font: inherit; }
 .fd-search:focus-within { box-shadow: 0 0 0 4px rgba(123, 109, 240, 0.22); }
@@ -290,7 +290,7 @@ onMounted(async () => {
 .fd-tabs { display: flex; gap: 6px; margin-top: 22px; padding: 4px; width: fit-content; max-width: 100%; border-radius: 999px; background: rgba(128, 140, 190, 0.14); overflow-x: auto; }
 .fd-tabs button { padding: 8px 18px; border-radius: 999px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; white-space: nowrap; }
 .fd-tabs button.on { background: var(--fm-card, #fff); font-weight: 700; box-shadow: 0 4px 14px -6px rgba(40, 70, 160, 0.45); }
-.fd-tabs button:focus-visible { outline: 3px solid #4a40e0; outline-offset: 2px; }
+.fd-tabs button:focus-visible { outline: 3px solid var(--mo-accent-text, #4a40e0); outline-offset: 2px; }
 .fd-list { padding-top: 6px; padding-bottom: 12px; }
 .fd-empty { text-align: center; padding: 30px 10px; }
 .fd-empty h3 { font-family: Outfit, sans-serif; }

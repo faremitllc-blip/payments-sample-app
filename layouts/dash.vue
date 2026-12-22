@@ -1,5 +1,5 @@
 <template>
-  <v-app class="fm mo" theme="wallet">
+  <v-app class="fm mo" theme="glass">
     <v-main>
       <div class="mo-shell">
         <nav class="mo-side" aria-label="Main">
@@ -62,6 +62,34 @@
           <slot />
           <SocialPrompt />
         </div>
+
+        <!-- Phones: five tabs along the bottom, everything else under More -->
+        <nav class="mo-tabs" aria-label="Quick links">
+          <NuxtLink v-for="t in tabs" :key="t.to" :to="t.to" class="mo-tab">
+            <v-icon size="24" aria-hidden="true">{{ t.icon }}</v-icon>
+            <span>{{ t.label }}</span>
+          </NuxtLink>
+          <button type="button" class="mo-tab" aria-haspopup="dialog" :aria-expanded="moreOpen" @click="moreOpen = true">
+            <v-icon size="24" aria-hidden="true">mdi-dots-horizontal</v-icon>
+            <span>More</span>
+          </button>
+        </nav>
+
+        <div v-if="moreOpen" class="mo-more" role="dialog" aria-modal="true" aria-label="More" @keydown.esc="moreOpen = false">
+          <div class="mo-more-scrim" @click="moreOpen = false"></div>
+          <div class="mo-more-sheet">
+            <div class="mo-more-grip" aria-hidden="true"></div>
+            <div class="mo-more-grid">
+              <NuxtLink v-for="m in moreItems" :key="m.to" :to="m.to" class="mo-more-item">
+                <span class="mo-more-ic"><v-icon size="22" aria-hidden="true">{{ m.icon }}</v-icon></span>
+                <span>{{ m.label }}</span>
+              </NuxtLink>
+            </div>
+            <button type="button" class="mo-more-out" @click="logOut">
+              <v-icon size="20" aria-hidden="true">mdi-logout</v-icon> Log out
+            </button>
+          </div>
+        </div>
       </div>
     </v-main>
   </v-app>
@@ -112,8 +140,21 @@ const accountItems = [
   { to: '/profile#identity', label: 'Identity check', icon: 'mdi-shield-check-outline' },
 ]
 
+const tabs = [
+  { to: '/wallet', label: 'Home', icon: 'mdi-home-variant-outline' },
+  { to: '/send', label: 'Send', icon: 'mdi-arrow-top-right' },
+  { to: '/cashout', label: 'Cash out', icon: 'mdi-cash-multiple' },
+  { to: '/activity', label: 'Activity', icon: 'mdi-receipt-text-outline' },
+]
+const moreOpen = ref(false)
+const moreItems = computed(() => [
+  ...mainItems.filter((i) => !tabs.some((t) => t.to === i.to)),
+  ...accountItems,
+])
+watch(() => route.fullPath, () => (moreOpen.value = false))
+
 const titles: Record<string, string> = {
-  '/wallet': 'Dashboard',
+  '/wallet': 'Home',
   '/assistant': 'Assistant',
   '/send': 'Send',
   '/recipients': 'Address book',
