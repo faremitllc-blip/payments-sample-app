@@ -62,7 +62,7 @@ function bridgeErrorMessage(err: any): string {
 export async function bridgeRequest<T>(
   path: string,
   options: {
-    method?: 'GET' | 'POST' | 'PUT'
+    method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
     body?: Record<string, unknown>
     idempotencyKey?: string
   } = {},
