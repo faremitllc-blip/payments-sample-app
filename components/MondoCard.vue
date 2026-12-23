@@ -1,9 +1,9 @@
 <template>
-  <button type="button" class="mc" :aria-label="`Mondo wallet card for ${holder}. Tap to copy the address.`" @click="$emit('copy')">
+  <button type="button" class="mc" :aria-label="`Mondo card for ${holder}. Tap to copy the wallet address.`" @click="$emit('copy')">
     <span class="mc-lines" aria-hidden="true"></span>
     <span class="mc-glow" aria-hidden="true"></span>
     <span class="mc-top">
-      <span class="mc-kind">Mondo wallet</span>
+      <span class="mc-kind">Mondo</span>
       <img src="/usdc-coin.png" alt="" width="34" height="34" class="mc-coin" />
     </span>
     <span class="mc-chip" aria-hidden="true"></span>
