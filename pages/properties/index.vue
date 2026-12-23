@@ -14,8 +14,8 @@
       <div v-if="!data.enabled" class="fm-list">
         <div class="fm-empty">
           <h3>Not available yet</h3>
-          <p>Property investing has not been switched on.</p>
-          <p v-if="data.reason" class="mo-muted">Reason: {{ data.reason }}</p>
+          <p>Property investing is coming soon.</p>
+          
         </div>
       </div>
 

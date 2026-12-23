@@ -99,8 +99,14 @@
           A one-time check that unlocks your USD, EUR and GBP bank accounts.
         </p>
         <v-btn to="/kyc" variant="outlined" color="secondary" class="mt-4">
-          See my KYC status
+          See my identity check
         </v-btn>
+      </section>
+
+      <section class="mo-card">
+        <div class="mo-card-head"><h2>Protect your account</h2></div>
+        <p class="mo-muted">Add a passkey, set spending limits and choose guardians who can help you get back in.</p>
+        <v-btn to="/security" variant="outlined" color="secondary" class="mt-4">Open security</v-btn>
       </section>
 
       <section class="mo-card">

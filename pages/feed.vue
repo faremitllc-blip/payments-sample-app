@@ -6,7 +6,7 @@
     </div>
 
     <v-alert v-if="setup" type="info" variant="tonal" class="my-4">
-      The feed is not switched on yet. Run <b>add-social.sql</b> in Supabase, then reload this page.
+      The feed is coming soon. We are finishing the setup, so please check back shortly.
     </v-alert>
     <v-alert v-if="error" type="error" variant="tonal" class="my-4" role="alert">{{ error }}</v-alert>
 

@@ -1,7 +1,7 @@
 <template>
   <div class="fm-list">
     <div v-if="items.length === 0" class="fm-empty">
-      <h3>No activity yet</h3>
+      <h3>Nothing here</h3>
       <p>Money you send or receive will show up here.</p>
     </div>
 
@@ -29,10 +29,10 @@
         <strong v-if="item.kind === 'ach'">{{ item.label || 'Bank transfer (ACH)' }}</strong>
         <strong v-else>
           {{ item.direction === 'sent' ? 'Sent to' : 'Received from' }}
-          {{ item.counterparty ? shortAddress(item.counterparty) : 'a wallet' }}
+          {{ nameOf(item.counterparty) }}
         </strong>
         <span>
-          {{ formatDate(item.date) }} · {{ stateLabel(item.state) }}<template v-if="item.kind === 'ach' && item.note"> · {{ item.note }}</template>
+          <span class="nw">{{ formatDate(item.date) }}</span> · <span class="nw">{{ stateLabel(item.state) }}</span><template v-if="item.kind === 'ach' && item.note"> · {{ item.note }}</template>
         </span>
       </div>
       <span :class="item.direction === 'received' ? 'fm-amount-in' : ''">
@@ -67,7 +67,10 @@
           </template>
           <template v-else>
             <dt>{{ open.direction === 'sent' ? 'To' : 'From' }}</dt>
-            <dd class="mo-tx-mono">{{ open.counterparty || 'a wallet' }}</dd>
+            <dd>
+              <b v-if="open.counterparty && names[open.counterparty.toLowerCase()]">{{ names[open.counterparty.toLowerCase()] }}<br /></b>
+              <span class="mo-tx-mono">{{ open.counterparty || 'a wallet' }}</span>
+            </dd>
           </template>
           <dt>Started</dt>
           <dd>{{ formatDate(open.date) }}</dd>
@@ -112,9 +115,16 @@ import {
 } from '~/composables/useWallet'
 import type { ActivityItem } from '~/composables/useWallet'
 
-defineProps({
+const props = defineProps({
   items: { type: Array as () => ActivityItem[], required: true },
+  /** Saved names, keyed by lower-case wallet address. */
+  names: { type: Object as () => Record<string, string>, default: () => ({}) },
 })
+
+function nameOf(addr?: string): string {
+  if (!addr) return 'a wallet'
+  return props.names[addr.toLowerCase()] || shortAddress(addr)
+}
 
 const open = ref<ActivityItem | null>(null)
 
@@ -230,14 +240,5 @@ function saveReceipt(i: ActivityItem) {
 function shareReceipt(i: ActivityItem) {
   window.open(`https://wa.me/?text=${encodeURIComponent(receiptText(i))}`, '_blank', 'noopener')
 }
-const copied = ref(false)
-async function copy(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    copied.value = true
-    setTimeout(() => (copied.value = false), 1500)
-  } catch {
-    /* clipboard not available */
-  }
-}
+const { copied, copy } = useCopy()
 </script>

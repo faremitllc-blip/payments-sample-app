@@ -5,7 +5,7 @@
 
     <v-alert v-if="error" type="error" variant="tonal" class="my-4" role="alert">{{ error }}</v-alert>
     <v-alert v-if="setup" type="info" variant="tonal" class="my-4">
-      The address book is not switched on yet. Run <b>add-compliance.sql</b> in Supabase, then reload this page.
+      The address book is coming soon. Please check back shortly.
     </v-alert>
 
     <section class="ab-add" aria-label="Add a recipient">
@@ -21,8 +21,14 @@
       <p>Add one above, or tick “Save this recipient” the next time you send.</p>
     </div>
 
-    <ul v-else class="ab-list">
-      <li v-for="r in items" :key="r.id" class="ab-row">
+    <label v-else-if="items.length > 5" class="ab-search">
+      <v-icon size="20" aria-hidden="true">mdi-magnify</v-icon>
+      <input v-model="q" type="search" placeholder="Search by name or address" aria-label="Search saved recipients" />
+    </label>
+
+    <p v-if="!loading && items.length && !shown.length" class="ab-none">No saved recipient matches “{{ q }}”.</p>
+    <ul v-if="!loading && shown.length" class="ab-list">
+      <li v-for="r in shown" :key="r.id" class="ab-row">
         <span class="ab-av" aria-hidden="true">{{ initial(r.label) }}</span>
         <div class="ab-who">
           <b>{{ r.label }}</b>
@@ -39,7 +45,6 @@
         </div>
       </li>
     </ul>
-    <p v-if="copied" class="ab-ok" role="status">Address copied</p>
   </div>
 </template>
 
@@ -58,6 +63,12 @@ const saving = ref(false)
 const removing = ref('')
 const confirmId = ref('')
 const copied = ref(false)
+const q = ref('')
+const { say } = useToast()
+const shown = computed(() => {
+  const t = q.value.trim().toLowerCase()
+  return t ? items.value.filter((r) => r.label.toLowerCase().includes(t) || r.address.toLowerCase().includes(t)) : items.value
+})
 
 const canSave = computed(() => label.value.trim().length > 0 && /^0x[a-fA-F0-9]{40}$/.test(address.value.trim()))
 const initial = (s: string) => (s.trim()[0] || '?').toUpperCase()
@@ -81,6 +92,7 @@ async function add() {
     await api('/api/recipients', { method: 'POST', body: { label: label.value.trim(), address: address.value.trim() } })
     label.value = ''
     address.value = ''
+    say('Recipient saved')
     await load()
   } catch (err: any) {
     formError.value = errorText(err)
@@ -94,6 +106,7 @@ async function remove(r: Recipient) {
   try {
     await api('/api/recipients/remove', { method: 'POST', body: { id: r.id } })
     confirmId.value = ''
+    say('Recipient removed')
     await load()
   } catch (err: any) {
     error.value = errorText(err)
@@ -106,6 +119,7 @@ async function copy(r: Recipient) {
   try {
     await navigator.clipboard.writeText(r.address)
     copied.value = true
+    say('Address copied')
     setTimeout(() => (copied.value = false), 1800)
   } catch {
     error.value = 'Could not copy. Select the address and copy it by hand.'
@@ -137,4 +151,7 @@ useHead({ title: 'Address book - Mondo' })
   .ab-row { flex-wrap: wrap; }
   .ab-act { width: 100%; justify-content: flex-end; }
 }
+.ab-search { display: flex; align-items: center; gap: 10px; margin: 20px 0 0; padding: 0 16px; min-height: 48px; border-radius: 999px; background: var(--fm-card, #fff); box-shadow: 0 0 0 1px rgba(128, 140, 190, 0.25); }
+.ab-search input { flex: 1; min-height: 46px; border: 0; background: none; color: inherit; font: inherit; outline: 0; }
+.ab-none { margin: 16px 4px; opacity: 0.7; }
 </style>

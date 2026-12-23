@@ -27,6 +27,23 @@
           </div>
         </div>
 
+        <section class="cu-conv" aria-label="Convert">
+          <label>
+            <span>You send</span>
+            <input v-model="convAmt" type="text" inputmode="decimal" placeholder="100" aria-label="Amount in USDC" />
+            <i>USDC</i>
+          </label>
+          <v-icon size="22" aria-hidden="true">mdi-arrow-right</v-icon>
+          <label>
+            <span>They get about</span>
+            <select v-model="convTo" aria-label="Currency">
+              <option v-for="c in convOptions" :key="c.code" :value="c.code">{{ c.code }} · {{ c.name }}</option>
+            </select>
+          </label>
+          <output class="cu-out" aria-live="polite">{{ convOut }}</output>
+          <v-btn color="primary" variant="flat" to="/cashout">Cash out</v-btn>
+        </section>
+
         <section v-for="g in shownGroups" :key="g.title" class="cu-group">
           <h2>{{ g.title }}</h2>
           <ul class="cu-list">
@@ -58,7 +75,7 @@
         <p v-if="!shownGroups.length" class="mo-muted mt-6">No currency matches “{{ query }}”.</p>
 
         <p class="mo-muted mt-6">
-          Rates from Frankfurter (central banks and official sources), for {{ updated }}. They update once a day. 1 USDC is treated as 1 US dollar.
+          Rates from Frankfurter (central banks and official sources)<template v-if="updated">, for {{ updated }}</template>. They update once a day. 1 USDC is treated as 1 US dollar.
           Reference rates, for information only. Banks and money transfer services charge their own rates and fees.
         </p>
         <v-btn size="small" variant="tonal" class="mt-2" :loading="refreshing" @click="refresh">Refresh rates</v-btn>
@@ -104,9 +121,19 @@ const shownGroups = computed(() => {
     .filter((g) => region.value === 'all' || (region.value === 'africa') === g.title.startsWith('African'))
     .map((g) => ({
       ...g,
-      items: g.items.filter((c) => !q || c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)),
+      items: g.items.filter((c) => rates.value?.rates[c.code]).filter((c) => !q || c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)),
     }))
     .filter((g) => g.items.length)
+})
+const convAmt = ref('100')
+const convTo = ref('KES')
+const convOptions = computed(() => CURRENCIES.filter((c) => rates.value?.rates[c.code]))
+const convOut = computed(() => {
+  const r = rates.value?.rates[convTo.value]
+  const n = Number(String(convAmt.value).replace(/,/g, ''))
+  if (!r || !Number.isFinite(n) || n <= 0) return '—'
+  const c = CURRENCIES.find((x) => x.code === convTo.value)
+  return `${fmt(n * r, c?.decimals ?? 2)} ${convTo.value}`
 })
 const updated = computed(() => {
   if (!rates.value) return ''

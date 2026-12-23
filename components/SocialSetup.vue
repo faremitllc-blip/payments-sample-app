@@ -75,7 +75,7 @@ async function load() {
   try {
     const res = await api<any>('/api/social/settings')
     if (res.setup) {
-      error.value = 'The feed is not switched on yet. Run add-social.sql in Supabase, then reload.'
+      error.value = 'The feed is coming soon. Please try again shortly.'
       return
     }
     const s = res.settings

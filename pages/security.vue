@@ -5,11 +5,24 @@
 
     <v-alert v-if="error" type="error" variant="tonal" class="my-4" role="alert">{{ error }}</v-alert>
     <v-alert v-if="o?.setup" type="info" variant="tonal" class="my-4">
-      Security settings are not switched on yet. Run <b>add-v159.sql</b> in Supabase, then reload this page.
+      Security settings are coming soon. Please check back shortly.
     </v-alert>
     <p v-if="loading" role="status" class="fm-balance-label">Loading…</p>
 
     <template v-else-if="o">
+      <section class="sc-card sc-score" aria-label="Protection level">
+        <div class="sc-score-top">
+          <h2>{{ score.done }} of 3 protections on</h2>
+          <span class="sc-meter" aria-hidden="true"><i :style="{ width: (score.done / 3) * 100 + '%' }"></i></span>
+        </div>
+        <ul class="sc-checks">
+          <li v-for="c in score.items" :key="c.label" :class="{ ok: c.ok }">
+            <v-icon size="20" aria-hidden="true">{{ c.ok ? 'mdi-check-circle' : 'mdi-circle-outline' }}</v-icon>
+            <span><b>{{ c.label }}</b> <small>{{ c.ok ? 'On' : c.hint }}</small></span>
+          </li>
+        </ul>
+      </section>
+
       <!-- Freeze -->
       <section class="sc-card sc-freeze" :class="{ on: o.settings.frozen }">
         <div>
@@ -129,6 +142,15 @@ const pk = usePasskey()
 
 const o = ref<any>(null)
 const loading = ref(true)
+const score = computed(() => {
+  const x = o.value
+  const items = [
+    { label: 'Passkey', ok: !!x?.passkeys?.length, hint: 'Add one below to confirm payments with your fingerprint or face.' },
+    { label: 'Spending limit', ok: !!(x?.settings?.perTx || x?.settings?.daily), hint: 'Set a most-per-transfer or most-per-day cap.' },
+    { label: 'Guardians', ok: (x?.guardians || []).filter((g: any) => g.status === 'accepted').length >= 2, hint: 'Ask two people you trust to accept, so you can get back in.' },
+  ]
+  return { items, done: items.filter((i) => i.ok).length }
+})
 const error = ref('')
 const busy = ref('')
 const pkLabel = ref('')
@@ -217,4 +239,13 @@ onMounted(load)
 .sc-card .mo-field input:focus-visible { outline: 3px solid var(--mo-accent-text, #4a40e0); outline-offset: 2px; }
 .sc-recovery { padding: 14px 16px; border-radius: 18px; background: rgba(74, 64, 224, 0.08); display: grid; gap: 8px; }
 @media (max-width: 640px) { .sc-freeze { grid-template-columns: 1fr; } }
+
+.sc-score-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.sc-score h2 { margin: 0; }
+.sc-meter { flex: 1; min-width: 120px; max-width: 260px; height: 10px; border-radius: 99px; background: rgba(128, 140, 190, 0.25); overflow: hidden; }
+.sc-meter i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #3b5cff, #a548d2); transition: width 0.4s; }
+.sc-checks { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.sc-checks li { display: flex; gap: 10px; align-items: flex-start; opacity: 0.85; }
+.sc-checks li.ok { opacity: 1; color: var(--mo-good, #0a7d4f); }
+.sc-checks small { display: block; opacity: 0.8; color: inherit; font-weight: 400; }
 </style>

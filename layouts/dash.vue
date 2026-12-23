@@ -1,5 +1,5 @@
 <template>
-  <v-app class="fm mo" theme="glass">
+  <v-app class="fm mo" :theme="themeName">
     <v-main>
       <div class="mo-shell">
         <nav class="mo-side" aria-label="Main">
@@ -9,10 +9,10 @@
           </NuxtLink>
 
           <div class="mo-nav-groups">
-            <div class="mo-group">
-              <p class="mo-group-title">Main menu</p>
+            <div v-for="g in navGroups" :key="g.title" class="mo-group">
+              <p class="mo-group-title">{{ g.title }}</p>
               <NuxtLink
-                v-for="item in mainItems"
+                v-for="item in g.items"
                 :key="item.to"
                 :to="item.to"
                 class="mo-link"
@@ -47,8 +47,11 @@
             <p class="mo-title">{{ pageTitle }}</p>
             <div class="mo-top-right">
               <span v-if="mode.loaded && !mode.live" class="mo-test-pill">
-                Test mode · test network
+                <span class="mo-test-long">Test mode · test network</span><span class="mo-test-short">Test mode</span>
               </span>
+              <button type="button" class="mo-theme-btn" :aria-label="appMode === 'light' ? 'Switch to dark theme' : 'Switch to light theme'" @click="toggleTheme">
+                <v-icon size="22" aria-hidden="true">{{ appMode === 'light' ? 'mdi-weather-night' : 'mdi-white-balance-sunny' }}</v-icon>
+              </button>
               <NuxtLink v-if="session" to="/profile" class="mo-user" aria-label="Your profile">
                 <span class="mo-avatar" :class="{ 'has-photo': !!photo }">
                   <img v-if="photo" :src="photo" alt="" />
@@ -61,6 +64,9 @@
 
           <slot />
           <SocialPrompt />
+          <div class="mo-toast" role="status" aria-live="polite">
+            <span v-if="toast.text" :key="toast.id" :class="{ bad: toast.bad }">{{ toast.text }}</span>
+          </div>
         </div>
 
         <!-- Phones: five tabs along the bottom, everything else under More -->
@@ -111,9 +117,12 @@ const { reset: resetAgent } = useAgent()
 const { profile, load: loadProfile, reset: resetProfile } = useProfile()
 const { mode, loadMode } = useAppMode()
 const route = useRoute()
+const { toast } = useToast()
+const { mode: appMode, themeName, load: loadTheme, toggle: toggleTheme } = useAppTheme()
 load()
 loadMode()
 if (import.meta.client) {
+  loadTheme()
   loadProfile().catch(() => undefined)
 }
 
@@ -133,10 +142,16 @@ const mainItems = [
   { to: '/feed', label: 'Feed', icon: 'mdi-account-group-outline' },
 ]
 
+const byTo = (...paths: string[]) => paths.map((t) => mainItems.find((i) => i.to === t)!)
+const navGroups = [
+  { title: 'Money', items: byTo('/wallet', '/send', '/receive', '/request', '/cashout', '/activity') },
+  { title: 'Tools', items: byTo('/recipients', '/currencies', '/bridge', '/bank', '/properties', '/assistant') },
+  { title: 'Community', items: byTo('/feed') },
+]
+
 const accountItems = [
   { to: '/profile', label: 'Profile', icon: 'mdi-account-circle-outline' },
   { to: '/security', label: 'Security', icon: 'mdi-lock-outline' },
-  { to: '/kyc', label: 'KYC status', icon: 'mdi-shield-account-outline' },
   { to: '/profile#identity', label: 'Identity check', icon: 'mdi-shield-check-outline' },
 ]
 
@@ -178,7 +193,8 @@ const titles: Record<string, string> = {
   '/activity': 'Activity',
   '/feed': 'Feed',
   '/profile': 'Profile',
-  '/kyc': 'KYC status',
+  '/kyc': 'Identity check',
+  '/buy': 'Buy USDC',
   '/verify': 'Identity check',
 }
 

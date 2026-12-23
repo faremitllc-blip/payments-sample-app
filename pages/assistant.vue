@@ -62,8 +62,7 @@
     </div>
 
     <p v-if="mode.loaded && !mode.agent" class="mo-ai-off" role="status">
-      The assistant isn't switched on yet. The site owner needs to add the
-      Gemini key.
+      The assistant is coming soon.
     </p>
     <p v-else-if="full" class="mo-ai-off" role="status">
       This chat is getting long. Start a new chat to keep going.

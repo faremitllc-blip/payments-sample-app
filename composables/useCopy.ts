@@ -1,12 +1,14 @@
 /** Copies text and reports "copied" for two seconds, for a button label. */
 export function useCopy() {
   const copied = ref(false)
+  const { say } = useToast()
   let timer: ReturnType<typeof setTimeout> | undefined
 
   async function copy(text: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(text)
       copied.value = true
+      say('Copied')
       if (timer) {
         clearTimeout(timer)
       }

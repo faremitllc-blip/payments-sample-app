@@ -29,7 +29,7 @@
     <div v-else-if="!configured" class="mo-card mo-empty-card mt-4">
       <h2>Bank accounts are not switched on yet</h2>
       <p class="mo-muted mt-2">
-        The site owner needs to finish setting them up. Please check back soon.
+        Bank details for US, euro and pound accounts are coming soon.
       </p>
     </div>
 
