@@ -66,21 +66,21 @@ function press(k: string) {
 .amt-input {
   width: 100%; border: 0; outline: 0; background: transparent; color: var(--fm-ink); text-align: center;
   font-family: Outfit, sans-serif; font-weight: 600; letter-spacing: -0.03em;
-  font-size: clamp(3rem, 12vw, 4.4rem); line-height: 1.05; caret-color: #9aa7ff;
+  font-size: clamp(3rem, 12vw, 4.4rem); line-height: 1.05; caret-color: var(--g-focus, #9aa7ff);
 }
-.amt-input::placeholder { color: rgba(180, 174, 221, 0.4); }
+.amt-input::placeholder { color: rgba(var(--g-w, 255, 255, 255), 0.3); }
 .amt-input:focus-visible { outline: 0; }
-.amt-display:focus-within .amt-unit { color: #c9d0ff; }
-.amt-unit { padding: 4px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: var(--fm-muted); font-weight: 600; font-size: 0.85rem; }
+.amt-display:focus-within .amt-unit { color: var(--mo-accent-text, #c9d0ff); }
+.amt-unit { padding: 4px 14px; border-radius: 999px; background: rgba(var(--g-w, 255, 255, 255), 0.08); color: var(--fm-muted); font-weight: 600; font-size: 0.85rem; }
 .amt-hint { margin: 0; text-align: center; font-size: 0.88rem; color: var(--fm-muted); }
 .amt-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
 .amt-key {
   height: 64px; border: 0; border-radius: 22px; cursor: pointer; color: var(--fm-ink);
-  font: 500 1.6rem Outfit, sans-serif; background: rgba(255, 255, 255, 0.07);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); -webkit-tap-highlight-color: transparent;
+  font: 500 1.6rem Outfit, sans-serif; background: rgba(var(--g-w, 255, 255, 255), 0.07);
+  box-shadow: inset 0 0 0 1px rgba(var(--g-w, 255, 255, 255), 0.08); -webkit-tap-highlight-color: transparent;
   transition: background 0.12s;
 }
-.amt-key:active { background: rgba(143, 162, 255, 0.28); }
-.amt-key:focus-visible { outline: 3px solid #9aa7ff; outline-offset: 2px; }
+.amt-key:active { background: rgba(120, 130, 255, 0.3); }
+.amt-key:focus-visible { outline: 3px solid var(--g-focus, #9aa7ff); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .amt-key { transition: none; } }
 </style>

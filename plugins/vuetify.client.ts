@@ -74,6 +74,21 @@ export default defineNuxtPlugin((nuxtApp) => {
             info: '#8fa2ff',
           },
         },
+        glassLight: {
+          dark: false,
+          colors: {
+            background: '#f2f1ff',
+            surface: '#ffffff',
+            'surface-variant': '#e8e6ff',
+            primary: '#4a4df0',
+            secondary: '#e8452c',
+            accent: '#a548d2',
+            error: '#b3261e',
+            success: '#0a7a4f',
+            warning: '#b86e00',
+            info: '#3b3fd8',
+          },
+        },
         wallet: {
           dark: false,
           colors: {
