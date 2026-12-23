@@ -57,6 +57,34 @@
           </div>
         </section>
 
+        <div class="hm-row">
+          <MondoCard :holder="displayName" :address="wallet.address" :network="networkName(wallet.blockchain)" @copy="copy(wallet.address)" />
+          <section class="hm-send" aria-label="Send money">
+            <div class="hm-head"><h2>Send money</h2><NuxtLink to="/recipients">See all</NuxtLink></div>
+            <ul class="hm-people">
+              <li v-for="r in people" :key="r.id">
+                <NuxtLink :to="`/send?to=${r.address}`" class="hm-person">
+                  <span class="hm-av" aria-hidden="true">{{ (r.label.trim()[0] || '?').toUpperCase() }}</span>
+                  <span class="hm-name">{{ r.label }}</span>
+                </NuxtLink>
+              </li>
+              <li>
+                <NuxtLink to="/recipients" class="hm-person">
+                  <span class="hm-av hm-add" aria-hidden="true">+</span>
+                  <span class="hm-name">Add</span>
+                </NuxtLink>
+              </li>
+            </ul>
+            <NuxtLink to="/security" class="hm-protect">
+              <span>
+                <b>Protect your money</b>
+                <small>Add a passkey, spending limits and guardians.</small>
+              </span>
+              <v-icon size="26" aria-hidden="true">mdi-shield-check-outline</v-icon>
+            </NuxtLink>
+          </section>
+        </div>
+
         <NuxtLink v-if="mode.loaded && mode.agent" to="/assistant" class="mo-insight">
           <AgentOrb size="xs" />
           <span class="mo-insight-text">
@@ -250,6 +278,16 @@ const {
   createWallet,
 } = useWallet()
 const { copied, copy } = useCopy()
+const { api: apiCall } = useAuth()
+const people = ref<{ id: string; label: string; address: string }[]>([])
+async function loadPeople() {
+  try {
+    people.value = (await apiCall<{ recipients: { id: string; label: string; address: string }[] }>('/api/recipients')).recipients.slice(0, 6)
+  } catch {
+    people.value = []
+  }
+}
+onMounted(loadPeople)
 const {
   configured: bankConfigured,
   accounts: bankAccounts,
