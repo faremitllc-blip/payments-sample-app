@@ -16,20 +16,30 @@ export interface RequestRow {
   status: 'open' | 'paid' | 'cancelled'
   created_at: string
   paid_at: string | null
+  fiat_currency?: string | null
+  fiat_amount?: number | null
 }
 
-export async function createRequest(userId: string, amount: number | null, note: string | null): Promise<RequestRow> {
+export interface RequestFiat { currency: string; amount: number }
+
+export async function createRequest(userId: string, amount: number | null, note: string | null, fiat?: RequestFiat | null): Promise<RequestRow> {
+  let withFiat = !!fiat
   for (let i = 0; i < 4; i++) {
     try {
       const rows = await dbRequest<RequestRow[]>('payment_requests?select=*', {
         method: 'POST',
         prefer: 'return=representation',
-        body: { code: shortCode(8), user_id: userId, amount, note },
+        body: { code: shortCode(8), user_id: userId, amount, note, ...(withFiat && fiat ? { fiat_currency: fiat.currency, fiat_amount: fiat.amount } : {}) },
       })
       return rows[0]
     } catch (err: any) {
       // A repeated code is vanishingly rare; try again with a new one.
       if (err?.data?.missingTable) throw err
+      // The local-currency columns come from add-v168.sql. Without them, still make the request.
+      if (withFiat) {
+        withFiat = false
+        continue
+      }
       if (i === 3) throw err
     }
   }

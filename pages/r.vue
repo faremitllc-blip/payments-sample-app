@@ -9,6 +9,7 @@
       <section v-else-if="d" class="rp-card">
         <p class="rp-from">{{ d.name }} is asking for</p>
         <p class="rp-amount">{{ d.amount ? `${d.amount} USDC` : 'USDC' }}</p>
+        <p v-if="d.fiatCurrency" class="rp-note">about {{ d.fiatAmount }} {{ d.fiatCurrency }}</p>
         <p v-if="d.note" class="rp-note">“{{ d.note }}”</p>
 
         <p v-if="d.status === 'paid'" class="rp-paid" role="status">This request has been paid.</p>
@@ -37,7 +38,7 @@ useHead({ title: 'Payment request - Mondo' })
 
 const route = useRoute()
 const { copied, copy } = useCopy()
-interface Pub { code: string; name: string; amount: number | null; note: string | null; status: string; address: string | null; blockchain: string | null }
+interface Pub { code: string; name: string; fiatCurrency?: string | null; fiatAmount?: number | null; amount: number | null; note: string | null; status: string; address: string | null; blockchain: string | null }
 const d = ref<Pub | null>(null)
 const error = ref('')
 const loading = ref(true)

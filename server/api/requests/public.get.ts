@@ -26,6 +26,8 @@ export default defineEventHandler(async (event) => {
     name,
     amount: row.amount,
     note: row.note,
+    fiatCurrency: row.fiat_currency ?? null,
+    fiatAmount: row.fiat_amount ?? null,
     status: row.status,
     address: wallet?.address || null,
     blockchain: wallet?.blockchain || null,
