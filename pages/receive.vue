@@ -1,6 +1,11 @@
 <template>
   <div class="fm-wrap fm-app-main">
-    <h1 class="fm-page-title">Receive USDC</h1>
+    <h1 class="fm-page-title">Receive</h1>
+    <ModeTabs v-model="via" label="How to get paid" :options="viaOptions" />
+
+    <BankReceive v-if="via === 'bank'" />
+
+    <template v-else>
 
     <v-alert
       v-if="error"
@@ -55,12 +60,21 @@
         <v-btn variant="tonal" to="/request" prepend-icon="mdi-qrcode">Ask for a set amount</v-btn>
       </div>
     </template>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 definePageMeta({ layout: 'dash', middleware: 'auth' })
-useHead({ title: 'Receive USDC' })
+useHead({ title: 'Receive' })
+
+const route = useRoute()
+const via = ref<string>(route.query.via === 'bank' ? 'bank' : 'wallet')
+const viaOptions = [
+  { id: 'wallet', label: 'USDC wallet', icon: 'mdi-wallet-outline' },
+  { id: 'bank', label: 'Bank transfer', icon: 'mdi-bank-outline' },
+]
+watch(via, (v) => navigateTo({ path: '/receive', query: v === 'bank' ? { via: 'bank' } : {} }, { replace: true }))
 
 const { wallet, loadWallet } = useWallet()
 const { copied, copy } = useCopy()

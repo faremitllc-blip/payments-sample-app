@@ -134,7 +134,6 @@ const mainItems = [
   { to: '/receive', label: 'Receive', icon: 'mdi-arrow-bottom-left' },
   { to: '/request', label: 'Request', icon: 'mdi-qrcode' },
   { to: '/cashout', label: 'Cash out', icon: 'mdi-cash-multiple' },
-  { to: '/send-bank', label: 'Send to bank', icon: 'mdi-bank-transfer-out' },
   { to: '/bridge', label: 'Bridge', icon: 'mdi-swap-horizontal' },
   { to: '/currencies', label: 'Currencies', icon: 'mdi-currency-usd' },
   { to: '/properties', label: 'Properties', icon: 'mdi-home-city-outline' },
@@ -145,7 +144,7 @@ const mainItems = [
 
 const byTo = (...paths: string[]) => paths.map((t) => mainItems.find((i) => i.to === t)!)
 const navGroups = [
-  { title: 'Money', items: byTo('/wallet', '/send', '/send-bank', '/receive', '/request', '/cashout', '/activity') },
+  { title: 'Money', items: byTo('/wallet', '/send', '/receive', '/request', '/cashout', '/activity') },
   { title: 'Tools', items: byTo('/recipients', '/currencies', '/bridge', '/bank', '/properties', '/assistant') },
   { title: 'Community', items: byTo('/feed') },
 ]
@@ -177,7 +176,7 @@ const titles: Record<string, string> = {
   '/receive': 'Receive',
   '/request': 'Request money',
   '/cashout': 'Cash out',
-  '/send-bank': 'Send to a bank',
+  '/send-bank': 'Send',
   '/security': 'Security',
   '/bridge': 'Bridge USDC',
   '/properties': 'Properties',

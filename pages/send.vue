@@ -1,8 +1,11 @@
 <template>
   <div class="fm-wrap fm-app-main">
-    <h1 class="fm-page-title">Send USDC</h1>
+    <h1 class="fm-page-title">Send</h1>
+    <ModeTabs v-model="via" label="Where to send" :options="viaOptions" />
 
-    <p v-if="loading" role="status" class="fm-balance-label">Loading…</p>
+    <BankSend v-if="via === 'bank'" />
+
+    <p v-else-if="loading" role="status" class="fm-balance-label">Loading…</p>
 
     <div v-else-if="!wallet" class="fm-list">
       <div class="fm-empty">
@@ -175,7 +178,15 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: 'dash', middleware: 'auth' })
-useHead({ title: 'Send USDC' })
+useHead({ title: 'Send' })
+
+const route = useRoute()
+const via = ref<string>(route.query.via === 'bank' ? 'bank' : 'wallet')
+const viaOptions = [
+  { id: 'wallet', label: 'To a wallet', icon: 'mdi-wallet-outline' },
+  { id: 'bank', label: 'To a bank', icon: 'mdi-bank-outline' },
+]
+watch(via, (v) => navigateTo({ path: '/send', query: v === 'bank' ? { via: 'bank' } : {} }, { replace: true }))
 
 const { api } = useAuth()
 const { mode, loadMode } = useAppMode()
