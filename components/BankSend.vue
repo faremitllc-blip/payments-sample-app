@@ -11,9 +11,9 @@
 
     <!-- Result -->
     <section v-if="done" class="sb-card sb-done" aria-live="polite">
-      <p class="sb-k">On its way</p>
+      <p class="sb-k">Payout started</p>
       <p class="sb-big">{{ amt(done.amount) }} {{ done.currency === 'eur' ? 'to EUR' : 'to USD' }}</p>
-      <p>Paying <b>{{ done.payee }}</b> (account ending {{ done.last4 }}) by {{ railName(done.rail) }}. {{ railNote(done.currency, done.rail) }}. The status updates below.</p>
+      <p>Your USDC has left your wallet. Mondo is paying <b>{{ done.payee }}</b> (account ending {{ done.last4 }}) by {{ railName(done.rail) }}. {{ railNote(done.currency, done.rail) }}. Follow the status below.</p>
       <v-btn variant="tonal" @click="done = null">Send another</v-btn>
     </section>
 
@@ -203,6 +203,7 @@ async function submit() {
     await loadPayouts()
   } catch (err: any) {
     formError.value = errorText(err)
+    requestId.value = crypto.randomUUID()
   } finally {
     busy.value = false
   }

@@ -4,7 +4,7 @@ import { railForBlockchain } from '../../utils/bankRules'
 import { bridgeMode, bridgeRequest } from '../../utils/bridge'
 import { assertWithinLimits, audit } from '../../utils/compliance'
 import { allUsdcBalances } from '../../utils/crosschain'
-import { isAddress, isUuid, sendUsdc } from '../../utils/circle'
+import { getTransactionStatus, isAddress, isUuid, sendUsdc } from '../../utils/circle'
 import { dbRequest, getWalletRow } from '../../utils/db'
 import { assertSpendable } from '../../utils/pockets'
 import { assertSecurity, requirePasskeyApproval } from '../../utils/security'
@@ -36,7 +36,10 @@ export default defineEventHandler(async (event) => {
 
   // A retried request returns the same payout instead of sending twice.
   const again = await dbRequest<PayoutRow[]>(`bank_payouts?user_id=eq.${q(user.id)}&request_id=eq.${q(requestId)}&select=*&limit=1`)
-  if (again[0]) return { payout: payoutView(again[0]) }
+  if (again[0] && again[0].status !== 'failed') return { payout: payoutView(again[0]) }
+  // A payout that failed earlier must not be returned as if it worked. Free its
+  // request id so the person can try again.
+  if (again[0]) await patchPayout(again[0].id, { request_id: `${requestId}:old:${Date.now()}` })
 
   const mode = bridgeMode()
   if (!mode.configured) throw bad('Bank payouts are not switched on yet. Please check back soon.', 503)
@@ -75,7 +78,7 @@ export default defineEventHandler(async (event) => {
     const reference = rail === 'ach' ? 'MONDO' : 'Mondo payout'
     const transfer = await bridgeRequest<BridgeTransfer>('/transfers', {
       method: 'POST',
-      idempotencyKey: requestId,
+      idempotencyKey: row.id,
       body: {
         amount: amount.toFixed(2),
         on_behalf_of: status.customerId,
@@ -96,8 +99,18 @@ export default defineEventHandler(async (event) => {
     if (transfer.source_deposit_instructions?.blockchain_memo) throw bad('This route needs a memo, which Mondo does not support yet. Nothing was sent.', 502)
     await patchPayout(row.id, { bridge_transfer_id: bridgeId, status: transfer.state || 'awaiting_funds' })
 
-    const sent = await sendUsdc(wallet, to, amount.toFixed(2), requestId)
+    const sent = await sendUsdc(wallet, to, amount.toFixed(2), row.id)
     await patchPayout(row.id, { circle_transfer_id: sent.id })
+    // Circle accepts a transfer first and may reject it a moment later (no
+    // funds, no gas). Look for a quick failure before saying it is on its way.
+    for (let i = 0; i < 4; i++) {
+      await new Promise((r) => setTimeout(r, 1500))
+      const t = await getTransactionStatus(sent.id).catch(() => null)
+      if (t && ['FAILED', 'DENIED', 'CANCELLED'].includes(t.state)) {
+        throw bad(`Your USDC could not be sent${t.errorReason ? ` (${String(t.errorReason).replace(/_/g, ' ').toLowerCase()})` : ''}. Nothing was paid out. Check your balance and try again.`, 400)
+      }
+      if (t && ['CONFIRMED', 'COMPLETE', 'SENT'].includes(t.state)) break
+    }
     await audit(user.id, 'transfer.sent', {
       subject: `bank:${row.id}`,
       amount,
@@ -105,7 +118,7 @@ export default defineEventHandler(async (event) => {
     })
     return { payout: payoutView({ ...row, bridge_transfer_id: bridgeId, status: transfer.state || 'awaiting_funds' }) }
   } catch (err: any) {
-    await patchPayout(row.id, { status: 'failed' }).catch(() => undefined)
+    await patchPayout(row.id, { status: 'failed', request_id: `${requestId}:failed:${Date.now()}` }).catch(() => undefined)
     if (bridgeId) await bridgeRequest(`/transfers/${q(bridgeId)}`, { method: 'DELETE' }).catch(() => undefined)
     await audit(user.id, 'bank.payout_failed', { amount, detail: { error: err?.statusMessage || err?.message, requestId } })
     throw err
