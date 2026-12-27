@@ -1,107 +1,146 @@
-import {
-  getBankCustomer,
-  setBankCustomerId,
-  type BankCustomerRow,
-} from './db'
-import { bridgeRequest, type KycLink } from './bridge'
-import { memoGet, memoSet } from './memo'
+/** Helpers for showing bank account details. No network access in here. */
 
-export interface BankStatus {
-  customerType: string
-  kycStatus: string
-  tosStatus: string
-  kycLink: string
-  tosLink: string
-  customerId: string
-  approved: boolean
-  /** What Bridge has approved for this customer, or null if it is unknown. */
-  endorsements: Array<{ name: string; status: string }> | null
+export type BankCurrency = 'usd' | 'eur' | 'gbp'
+
+/** The partner named on the account cards. Change the text here if the wording needs to change. */
+export const BANK_PARTNER = 'Dahabshiil International'
+
+export const CURRENCY_INFO: Record<
+  BankCurrency,
+  { code: string; name: string; symbol: string; how: string; note?: string }
+> = {
+  usd: {
+    code: 'USD',
+    name: 'US dollars',
+    symbol: '$',
+    how: 'ACH or wire transfer',
+  },
+  eur: {
+    code: 'EUR',
+    name: 'Euros',
+    symbol: '€',
+    how: 'SEPA bank transfer',
+  },
+  gbp: {
+    code: 'GBP',
+    name: 'British pounds',
+    symbol: '£',
+    how: 'Faster Payments',
+    note: 'Pay in from your own UK bank account. Payments from other people are accepted only from businesses.',
+  },
+}
+
+const LABELS: Record<string, string> = {
+  bank_name: 'Bank',
+  bank_address: 'Bank address',
+  bank_beneficiary_name: 'Account name',
+  bank_beneficiary_address: 'Account holder address',
+  account_holder_name: 'Account name',
+  bank_routing_number: 'Routing number',
+  bank_account_number: 'Account number',
+  account_number: 'Account number',
+  sort_code: 'Sort code',
+  iban: 'IBAN',
+  bic: 'BIC / SWIFT',
+  deposit_message: 'Reference (include this)',
+  payment_rail: 'Transfer type',
+  payment_rails: 'Transfer types',
+}
+
+export interface DepositRow {
+  key: string
+  label: string
+  value: string
+  copyable: boolean
+}
+
+const NOT_COPYABLE = new Set(['payment_rail', 'payment_rails', 'bank_address', 'bank_beneficiary_address'])
+
+function prettyKey(key: string): string {
+  const text = key.replace(/_/g, ' ')
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 /**
- * Asks Bridge for the latest verification state of a saved customer. With
- * `cached: true` an answer from the last 15 seconds is reused. Anything that
- * acts on the answer (opening an account, for example) asks without it.
+ * Turns Bridge's deposit instructions into labelled rows, in a sensible order.
+ * Only plain text, numbers and short lists of text are shown; anything else is
+ * skipped rather than printed as raw data.
  */
-export async function refreshBankStatus(
-  row: BankCustomerRow,
-  options: { cached?: boolean } = {},
-): Promise<BankStatus> {
-  const cacheKey = `bank-status:${row.kyc_link_id}`
-  if (options.cached) {
-    const hit = memoGet<BankStatus>(cacheKey)
-    if (hit) {
-      return hit
+export function depositRows(
+  instructions: Record<string, unknown> | null | undefined,
+): DepositRow[] {
+  if (!instructions || typeof instructions !== 'object') {
+    return []
+  }
+  const order = Object.keys(LABELS)
+  const rows: DepositRow[] = []
+  for (const [key, raw] of Object.entries(instructions)) {
+    let value = ''
+    if (typeof raw === 'string' || typeof raw === 'number') {
+      value = String(raw).trim()
+    } else if (
+      Array.isArray(raw) &&
+      raw.every((item) => typeof item === 'string')
+    ) {
+      value = raw.map((item) => String(item).toUpperCase()).join(', ')
     }
-  }
-
-  const fetchCustomer = async (customerId: string) => {
-    try {
-      const customer = await bridgeRequest<{
-        endorsements?: Array<{ name?: string; status?: string }>
-      }>(`/customers/${encodeURIComponent(customerId)}`)
-      return Array.isArray(customer.endorsements)
-        ? customer.endorsements.map((e) => ({
-            name: String(e.name || ''),
-            status: String(e.status || ''),
-          }))
-        : null
-    } catch {
-      // Not essential. Without it the screen simply cannot pre-check approvals.
-      return null
+    if (!value) {
+      continue
     }
+    rows.push({
+      key,
+      label: LABELS[key] || prettyKey(key),
+      value,
+      copyable: !NOT_COPYABLE.has(key),
+    })
   }
-
-  // When the customer id is already saved, both questions are asked at once.
-  const linkPromise = bridgeRequest<KycLink>(
-    `/kyc_links/${encodeURIComponent(row.kyc_link_id)}`,
-  )
-  const earlyCustomer = row.customer_id ? fetchCustomer(row.customer_id) : null
-  const link = await linkPromise
-  const customerId = link.customer_id || row.customer_id || ''
-  if (customerId && customerId !== row.customer_id) {
-    await setBankCustomerId(row.user_id, customerId)
+  const rank = (key: string) => {
+    const i = order.indexOf(key)
+    return i === -1 ? order.length : i
   }
-  let endorsements: BankStatus['endorsements'] = null
-  if (customerId) {
-    endorsements =
-      earlyCustomer && customerId === row.customer_id
-        ? await earlyCustomer
-        : await fetchCustomer(customerId)
-  }
-  const kycStatus = link.kyc_status || 'not_started'
-  const tosStatus = link.tos_status || 'pending'
-  const status: BankStatus = {
-    customerType: row.customer_type,
-    kycStatus,
-    tosStatus,
-    kycLink: link.kyc_link || '',
-    tosLink: link.tos_link || '',
-    customerId,
-    approved: kycStatus === 'approved' && tosStatus === 'approved' && !!customerId,
-    endorsements,
-  }
-  // A finished verification rarely changes, so it can be reused for longer.
-  memoSet(cacheKey, status, status.approved ? 120_000 : 15_000)
-  return status
+  return rows.sort((a, b) => rank(a.key) - rank(b.key))
 }
 
-export async function requireApprovedCustomer(
-  userId: string,
-): Promise<{ row: BankCustomerRow; status: BankStatus }> {
-  const row = await getBankCustomer(userId)
-  if (!row) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'Verify your identity first',
-    })
+export const REQUIRED_ENDORSEMENT: Record<BankCurrency, string> = {
+  usd: 'base',
+  eur: 'sepa',
+  gbp: 'faster_payments',
+}
+
+/**
+ * Whether Bridge has approved what this currency needs. "unknown" means we could
+ * not tell, so the account is simply attempted and Bridge decides.
+ */
+export function endorsementState(
+  endorsements: Array<{ name: string; status: string }> | null | undefined,
+  currency: BankCurrency,
+): 'ok' | 'missing' | 'unknown' {
+  if (!Array.isArray(endorsements)) {
+    return 'unknown'
   }
-  const status = await refreshBankStatus(row)
-  if (!status.approved) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'Your verification is not approved yet',
-    })
+  const found = endorsements.find((e) => e.name === REQUIRED_ENDORSEMENT[currency])
+  return found && found.status === 'approved' ? 'ok' : 'missing'
+}
+
+export function kycHeadline(
+  kycStatus: string,
+  tosStatus: string,
+  approved: boolean,
+): string {
+  if (approved) {
+    return 'Verified'
   }
-  return { row, status }
+  if (kycStatus === 'rejected') {
+    return 'Not approved'
+  }
+  if (kycStatus === 'under_review') {
+    return 'Under review'
+  }
+  if (kycStatus === 'incomplete') {
+    return 'More information needed'
+  }
+  if (tosStatus !== 'approved') {
+    return 'Terms not accepted yet'
+  }
+  return 'Waiting for verification'
 }

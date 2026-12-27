@@ -75,6 +75,19 @@ export default defineNuxtConfig({
     'utils/globe.ts',
     'plugins/*',
     '!plugins/vuetify.client.ts',
+    // The browser helpers in utils/ are listed here. Server code belongs in server/utils/, so a server
+    // file that lands in utils/ by mistake (an upload to the wrong folder) is kept out of the browser build.
+    'utils/*',
+    '!utils/activityStats.ts',
+    '!utils/avatar.ts',
+    '!utils/bank.ts',
+    '!utils/bankPayoutRules.ts',
+    '!utils/cashoutRules.ts',
+    '!utils/currencies.ts',
+    '!utils/globeData.ts',
+    '!utils/propertyStages.ts',
+    '!utils/shareCard.ts',
+    '!utils/socialText.ts',
   ],
 
   // Server routes that talk to Circle can wait a little longer than the

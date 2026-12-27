@@ -110,7 +110,7 @@ export default defineEventHandler(async (event) => {
 function view(r: CashoutRow) {
   return {
     id: r.id, code: r.code, amount: Number(r.amount), fee: Number(r.fee), payoutUsd: Number(r.payout_usd),
-    currency: r.currency, partner: r.partner, country: r.country, city: r.city, payeeName: r.payee_name,
+    currency: r.currency, partner: r.partner, country: r.country, city: r.city, payeeName: r.payee_name, payeePhone: r.payee_phone || '',
     status: r.status, createdAt: r.created_at,
   }
 }

@@ -185,8 +185,9 @@ const via = ref<string>(route.query.via === 'bank' ? 'bank' : 'wallet')
 const viaOptions = [
   { id: 'wallet', label: 'To a wallet', icon: 'mdi-wallet-outline' },
   { id: 'bank', label: 'To a bank', icon: 'mdi-bank-outline' },
+  { id: 'phone', label: 'To a phone', icon: 'mdi-cellphone-message' },
 ]
-watch(via, (v) => navigateTo({ path: '/send', query: v === 'bank' ? { via: 'bank' } : {} }, { replace: true }))
+watch(via, (v) => v === 'phone' ? navigateTo('/cashout') : navigateTo({ path: '/send', query: v === 'bank' ? { via: 'bank' } : {} }, { replace: true }))
 
 const { api } = useAuth()
 const { mode, loadMode } = useAppMode()

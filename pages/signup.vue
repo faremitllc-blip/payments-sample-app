@@ -58,10 +58,10 @@
         </v-btn>
       </v-form>
 
-      <GoogleButton />
+      <GoogleButton :next="nextPath()" />
 
       <p class="mt-6">
-        Already have an account? <NuxtLink to="/login">Log in</NuxtLink>
+        Already have an account? <NuxtLink :to="{ path: '/login', query: nextQuery() }">Log in</NuxtLink>
       </p>
     </div>
   </div>
@@ -71,10 +71,20 @@
 definePageMeta({ layout: 'app' })
 useHead({ title: 'Sign up' })
 
+const route = useRoute()
 const { session, load, signUp } = useAuth()
 load()
+
+// Only send people back to a page inside this app (for example a cash pickup link).
+function nextPath(): string {
+  const next = route.query.next
+  return typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') ? next : '/wallet'
+}
+function nextQuery(): Record<string, string> {
+  return nextPath() === '/wallet' ? {} : { next: nextPath() }
+}
 if (session.value) {
-  await navigateTo('/wallet')
+  await navigateTo(nextPath())
 }
 
 const email = ref('')
@@ -102,10 +112,10 @@ async function submit() {
   try {
     const result = await signUp(address, password.value)
     if (result.confirmed) {
-      await navigateTo('/wallet')
+      await navigateTo(nextPath())
     } else {
       notice.value =
-        'Almost done. We sent a confirmation link to your email. Open it, then log in.'
+        'Almost done. We sent a confirmation link to your email. Open it, log in, then open your cash link again.'
     }
   } catch (err: any) {
     error.value = errorText(err)

@@ -10,6 +10,9 @@ export function cashoutConfig() {
   }
   const treasury = String(process.env.CASHOUT_TREASURY_ADDRESS || '').trim()
   return {
+    // A Mondo-controlled Circle wallet at the treasury address. It lets a receiver add a pickup to their account instantly.
+    treasuryWalletId: /^[0-9a-f-]{36}$/i.test(String(process.env.CASHOUT_TREASURY_WALLET_ID || '').trim()) ? String(process.env.CASHOUT_TREASURY_WALLET_ID).trim() : '',
+    claimUnverifiedMax: num('CLAIM_UNVERIFIED_MAX_USDC', 25),
     treasury: /^0x[a-fA-F0-9]{40}$/.test(treasury) ? treasury : '',
     min: num('CASHOUT_MIN_USDC', 5),
     max: num('CASHOUT_MAX_USDC', 500),

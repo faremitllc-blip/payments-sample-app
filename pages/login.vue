@@ -48,7 +48,7 @@
       <GoogleButton :next="nextPath()" />
 
       <p class="mt-6">
-        New here? <NuxtLink to="/signup">Create an account</NuxtLink>
+        New here? <NuxtLink :to="{ path: '/signup', query: nextPath() === '/wallet' ? {} : { next: nextPath() } }">Create an account</NuxtLink>
       </p>
     </div>
   </div>

@@ -1,7 +1,7 @@
 <template>
   <div class="fm-wrap fm-app-main">
-    <h1 class="fm-page-title">Cash out</h1>
-    <p class="co-intro">Turn USDC into cash at any Dahabshiil Money Transfer, Dahabshiil Bank International or East Africa Bank location. You get a code, the person collecting shows it with their ID, and the cash is handed over.</p>
+    <h1 class="fm-page-title">Cash pickup</h1>
+    <p class="co-intro">Turn USDC into cash at any Dahabshiil Money Transfer, Dahabshiil Bank International or East Africa Bank location, for yourself or for anyone you choose. They do not need an app or an account: send them the link by SMS or WhatsApp, and they show the code with their ID.</p>
 
     <v-alert v-if="error" type="error" variant="tonal" class="my-4" role="alert">{{ error }}</v-alert>
     <v-alert v-if="setup" type="info" variant="tonal" class="my-4">
@@ -24,6 +24,9 @@
       </ol>
       <div class="co-actions">
         <v-btn color="primary" variant="flat" :prepend-icon="copied ? 'mdi-check' : 'mdi-content-copy'" @click="copy(showCode(done.code))">{{ copied ? 'Copied' : 'Copy code' }}</v-btn>
+        <v-btn variant="tonal" prepend-icon="mdi-message-text-outline" @click="sms(done)">Send by SMS</v-btn>
+        <v-btn variant="tonal" prepend-icon="mdi-whatsapp" @click="whatsapp(done)">WhatsApp</v-btn>
+        <v-btn v-if="canShare" variant="tonal" prepend-icon="mdi-share-variant-outline" @click="share(done)">Share</v-btn>
         <v-btn variant="tonal" @click="done = null">Cash out again</v-btn>
       </div>
     </section>
@@ -55,7 +58,7 @@
 
       <div class="co-two">
         <label class="mo-field"><span>Full name of the person collecting</span><input v-model="payeeName" autocomplete="off" placeholder="Exactly as on their ID" /></label>
-        <label class="mo-field"><span>Their phone (optional)</span><input v-model="payeePhone" inputmode="tel" autocomplete="off" /></label>
+        <label class="mo-field"><span>Their phone, with country code (to send them the link)</span><input v-model="payeePhone" inputmode="tel" autocomplete="off" /></label>
       </div>
 
       <div v-if="amountNum > 0" class="co-sum" aria-live="polite">
@@ -79,6 +82,7 @@
           <span>{{ partnerName(c.partner) }} · {{ c.payeeName }} · {{ day(c.createdAt) }}</span>
         </div>
         <span class="co-pill" :class="c.status">{{ CASHOUT_STATUS_LABEL[c.status] || c.status }}</span>
+        <v-btn v-if="c.status === 'ready'" size="small" variant="text" @click="share(c)">Share</v-btn>
         <v-btn v-if="c.status === 'ready'" size="small" variant="text" @click="cancel(c)">Cancel</v-btn>
       </li>
     </ul>
@@ -129,6 +133,26 @@ const canSubmit = computed(
   () => amountNum.value >= (opt.value?.min || 0) && !!country.value.trim() && payeeName.value.trim().split(/\s+/).length >= 2 && !busy.value,
 )
 
+const canShare = ref(false)
+const link = (c: any) => `${location.origin}/p?code=${c.code}`
+const message = (c: any) =>
+  `I sent you ${c.payoutUsd.toFixed(2)} USD in cash through Mondo. Collect it at ${partnerName(c.partner)}${c.city ? ` in ${c.city}` : ''} with an ID in the name ${c.payeeName}. Your code is ${showCode(c.code)}. Details: ${link(c)}`
+const digits = (v: string) => String(v || '').replace(/[^\d]/g, '')
+function sms(c: any) {
+  const to = c.payeePhone ? c.payeePhone.replace(/[^\d+]/g, '') : ''
+  location.href = `sms:${to}?body=${encodeURIComponent(message(c))}`
+}
+function whatsapp(c: any) {
+  const n = digits(c.payeePhone)
+  window.open(`https://wa.me/${n}?text=${encodeURIComponent(message(c))}`, '_blank', 'noopener')
+}
+async function share(c: any) {
+  try {
+    if (navigator.share) await navigator.share({ text: message(c) })
+    else await copy(message(c))
+  } catch { /* the person closed the share sheet */ }
+}
+
 const usd = (n: number) => `${n.toFixed(2)} USD`
 const day = (s: string) => new Date(s).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 
@@ -176,7 +200,10 @@ async function cancel(c: any) {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  canShare.value = typeof navigator !== 'undefined' && !!navigator.share
+  load()
+})
 </script>
 
 <style scoped>
