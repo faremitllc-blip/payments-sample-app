@@ -19,6 +19,8 @@ export const CASHOUT_STATUS_LABEL: Record<string, string> = {
   cancel_requested: 'Cancellation requested',
   refunded: 'Refunded',
   failed: 'Failed',
+  claiming: 'Adding to account',
+  claimed: 'Added to a Mondo account',
 }
 
 /** 8 letters and numbers shown as MD7K-3QX9. */
