@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
       setup: false,
       cashouts: rows.map((r) => ({
         id: r.id, code: r.code, amount: Number(r.amount), fee: Number(r.fee), payoutUsd: Number(r.payout_usd),
-        currency: r.currency, partner: r.partner, country: r.country, city: r.city, payeeName: r.payee_name, payeePhone: r.payee_phone || '',
+        currency: r.currency, partner: r.partner, country: r.country, city: r.city, payeeName: r.payee_name, payeePhone: r.payee_phone || '', accountOnly: !!r.account_only,
         status: r.status, createdAt: r.created_at,
       })),
     }

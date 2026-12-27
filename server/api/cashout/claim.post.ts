@@ -2,7 +2,8 @@ import { rateLimit, requireUser } from '../../utils/auth'
 import { cashoutConfig } from '../../utils/cashout'
 import { audit, isVerified } from '../../utils/compliance'
 import { createWalletForUser, sendUsdc } from '../../utils/circle'
-import { dbRequest } from '../../utils/db'
+import { dbRequest, getWalletRow } from '../../utils/db'
+import { recordBonus, settleBonus } from '../../utils/referral'
 
 const q = encodeURIComponent
 
@@ -34,6 +35,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 403, statusMessage: `Verify your identity to add more than ${cfg.claimUnverifiedMax} USDC to your account.` })
   }
 
+  const wasAlreadyMember = !!(await getWalletRow(user.id))
   const wallet = await createWalletForUser(user.id)
 
   // Closes the code before any money moves. Only one person can win this.
@@ -54,6 +56,9 @@ export default defineEventHandler(async (event) => {
     })
     await audit(user.id, 'cashout.claimed', { subject: `cashout:${code}`, amount, detail: { transferId: transfer.id } })
     await audit(row.user_id, 'cashout.claimed_by_receiver', { subject: `cashout:${code}`, amount })
+    // The sender earns a sign-up bonus once this new member is verified.
+    await recordBonus({ referrerId: row.user_id, newUserId: user.id, cashoutId: row.id, claimAmount: amount, wasAlreadyMember })
+    await settleBonus(user.id).catch(() => undefined)
     return { ok: true, amount, address: wallet.address }
   } catch (err: any) {
     // Nothing moved, so open the code again.

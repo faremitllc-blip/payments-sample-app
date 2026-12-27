@@ -51,6 +51,7 @@ export interface CashoutRow {
   city: string | null
   payee_name: string
   payee_phone: string | null
+  account_only?: boolean
   status: string
   transfer_id: string | null
   paid_at: string | null

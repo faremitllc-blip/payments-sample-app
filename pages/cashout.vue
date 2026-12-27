@@ -1,7 +1,15 @@
 <template>
   <div class="fm-wrap fm-app-main">
-    <h1 class="fm-page-title">Cash pickup</h1>
-    <p class="co-intro">Turn USDC into cash at any Dahabshiil Money Transfer, Dahabshiil Bank International or East Africa Bank location, for yourself or for anyone you choose. They do not need an app or an account: send them the link by SMS or WhatsApp, and they show the code with their ID.</p>
+    <h1 class="fm-page-title">{{ mode === 'phone' ? 'Send to a phone' : 'Cash out' }}</h1>
+    <ModeTabs v-model="mode" label="What do you want to do" :options="modeOptions" />
+    <p v-if="mode === 'phone'" class="co-intro">
+      Send money to anyone with a phone number. They get a link, join Mondo and receive it in their own wallet.
+      <template v-if="opt?.referral?.enabled">
+        You earn <b>{{ opt.referral.bonus }} USDC</b> for each new person who joins, verifies and receives, up to {{ opt.referral.cap }} USDC.
+        <span v-if="opt.referral.earned || opt.referral.pending">So far: {{ opt.referral.earned }} USDC earned<template v-if="opt.referral.pending">, {{ opt.referral.pending }} USDC waiting for their verification</template>.</span>
+      </template>
+    </p>
+    <p v-else class="co-intro">Turn your own USDC into cash at any Dahabshiil Money Transfer, Dahabshiil Bank International or East Africa Bank location. You get a code and show it with your ID.</p>
 
     <v-alert v-if="error" type="error" variant="tonal" class="my-4" role="alert">{{ error }}</v-alert>
     <v-alert v-if="setup" type="info" variant="tonal" class="my-4">
@@ -13,7 +21,19 @@
     </v-alert>
 
     <!-- Result -->
-    <section v-if="done" class="co-card co-done" aria-live="polite">
+    <section v-if="done && done.accountOnly" class="co-card co-done" aria-live="polite">
+      <p class="co-k">Link ready for {{ done.payeeName }}</p>
+      <p class="co-code co-link">{{ usd(done.payoutUsd) }}</p>
+      <p>Send them this link. They join Mondo, and the money goes into their wallet. Nothing is paid until they do. You can cancel it any time before.</p>
+      <div class="co-actions">
+        <v-btn color="primary" variant="flat" prepend-icon="mdi-message-text-outline" @click="sms(done)">Send by SMS</v-btn>
+        <v-btn variant="tonal" prepend-icon="mdi-whatsapp" @click="whatsapp(done)">WhatsApp</v-btn>
+        <v-btn v-if="canShare" variant="tonal" prepend-icon="mdi-share-variant-outline" @click="share(done)">Share</v-btn>
+        <v-btn variant="tonal" :prepend-icon="copied ? 'mdi-check' : 'mdi-link-variant'" @click="copy(link(done))">{{ copied ? 'Copied' : 'Copy link' }}</v-btn>
+        <v-btn variant="text" @click="done = null">Send another</v-btn>
+      </div>
+    </section>
+    <section v-else-if="done" class="co-card co-done" aria-live="polite">
       <p class="co-k">Your cash-out code</p>
       <p class="co-code">{{ showCode(done.code) }}</p>
       <p>{{ usd(done.payoutUsd) }} <template v-if="done.currency !== 'USD'">in {{ done.currency }} at the counter’s rate</template> is ready for <b>{{ done.payeeName }}</b> at any {{ partnerName(done.partner) }} location.</p>
@@ -24,15 +44,30 @@
       </ol>
       <div class="co-actions">
         <v-btn color="primary" variant="flat" :prepend-icon="copied ? 'mdi-check' : 'mdi-content-copy'" @click="copy(showCode(done.code))">{{ copied ? 'Copied' : 'Copy code' }}</v-btn>
-        <v-btn variant="tonal" prepend-icon="mdi-message-text-outline" @click="sms(done)">Send by SMS</v-btn>
-        <v-btn variant="tonal" prepend-icon="mdi-whatsapp" @click="whatsapp(done)">WhatsApp</v-btn>
-        <v-btn v-if="canShare" variant="tonal" prepend-icon="mdi-share-variant-outline" @click="share(done)">Share</v-btn>
         <v-btn variant="tonal" @click="done = null">Cash out again</v-btn>
       </div>
     </section>
 
-    <!-- Form -->
-    <section v-else-if="opt?.enabled && opt.verified" class="co-card" aria-label="New cash-out">
+    <!-- Send to a phone -->
+    <v-alert v-else-if="mode === 'phone' && opt && !opt.invite" type="info" variant="tonal" class="my-4">Sending to a phone is not open yet. Please check back soon.</v-alert>
+    <section v-else-if="mode === 'phone' && opt?.invite && opt.verified" class="co-card" aria-label="Send to a phone">
+      <AmountField v-model="amount" label="How much to send?" unit="USDC" :hint="`Between ${opt.min} and ${opt.max} USDC`" :decimals="2" />
+      <div class="co-two">
+        <label class="mo-field"><span>Their name</span><input v-model="payeeName" autocomplete="off" placeholder="e.g. Amina" /></label>
+        <label class="mo-field"><span>Their phone, with country code</span><input v-model="payeePhone" inputmode="tel" autocomplete="off" placeholder="+252 …" /></label>
+      </div>
+      <div v-if="amountNum > 0" class="co-sum" aria-live="polite">
+        <div><span>Amount</span><b>{{ amountNum.toFixed(2) }} USDC</b></div>
+        <div><span>Fee</span><b>0.00 USDC</b></div>
+        <div class="tot"><span>They receive</span><b>{{ usd(amountNum) }} in their Mondo wallet</b></div>
+      </div>
+      <p class="co-limits">The money leaves your wallet now and is held until they join. If they never do, cancel the link and it comes back to you. It counts toward your daily and monthly send limits.</p>
+      <p v-if="formError" class="co-err" role="alert">{{ formError }}</p>
+      <v-btn color="primary" variant="flat" size="large" :loading="busy" :disabled="!canSubmit" @click="submit">Create the link</v-btn>
+    </section>
+
+    <!-- Cash out for myself -->
+    <section v-else-if="mode === 'self' && opt?.enabled && opt.verified" class="co-card" aria-label="New cash-out">
       <AmountField v-model="amount" label="How much to cash out?" unit="USDC" :hint="opt ? `Between ${opt.min} and ${opt.max} USDC` : ''" :decimals="2" />
 
       <fieldset class="co-set">
@@ -56,10 +91,7 @@
         </select>
       </label>
 
-      <div class="co-two">
-        <label class="mo-field"><span>Full name of the person collecting</span><input v-model="payeeName" autocomplete="off" placeholder="Exactly as on their ID" /></label>
-        <label class="mo-field"><span>Their phone, with country code (to send them the link)</span><input v-model="payeePhone" inputmode="tel" autocomplete="off" /></label>
-      </div>
+      <label class="mo-field"><span>Your full name</span><input v-model="payeeName" autocomplete="off" placeholder="Exactly as on your ID" /></label>
 
       <div v-if="amountNum > 0" class="co-sum" aria-live="polite">
         <div><span>Amount</span><b>{{ amountNum.toFixed(2) }} USDC</b></div>
@@ -74,15 +106,15 @@
     </section>
 
     <!-- History -->
-    <h2 v-if="items.length" class="co-h">Your cash-outs</h2>
+    <h2 v-if="items.length" class="co-h">Your links and cash-outs</h2>
     <ul v-if="items.length" class="co-list">
       <li v-for="c in items" :key="c.id">
         <div class="co-who">
-          <b>{{ showCode(c.code) }} · {{ usd(c.payoutUsd) }}</b>
-          <span>{{ partnerName(c.partner) }} · {{ c.payeeName }} · {{ day(c.createdAt) }}</span>
+          <b>{{ c.accountOnly ? 'Link for ' + c.payeeName : showCode(c.code) }} · {{ usd(c.payoutUsd) }}</b>
+          <span>{{ c.accountOnly ? 'Send to a phone' : partnerName(c.partner) }} · {{ day(c.createdAt) }}</span>
         </div>
         <span class="co-pill" :class="c.status">{{ CASHOUT_STATUS_LABEL[c.status] || c.status }}</span>
-        <v-btn v-if="c.status === 'ready'" size="small" variant="text" @click="share(c)">Share</v-btn>
+        <v-btn v-if="c.status === 'ready' && c.accountOnly" size="small" variant="text" @click="share(c)">Share</v-btn>
         <v-btn v-if="c.status === 'ready'" size="small" variant="text" @click="cancel(c)">Cancel</v-btn>
       </li>
     </ul>
@@ -95,7 +127,7 @@ import { CASHOUT_PARTNERS, CASHOUT_STATUS_LABEL, partnerName, showCode } from '~
 import { CURRENCIES } from '~/utils/currencies'
 
 definePageMeta({ layout: 'dash', middleware: 'auth' })
-useHead({ title: 'Cash out - Mondo' })
+useHead({ title: 'Send to a phone - Mondo' })
 
 const { api } = useAuth()
 const pk = usePasskey()
@@ -109,6 +141,12 @@ const error = ref('')
 const formError = ref('')
 const busy = ref(false)
 const done = ref<any>(null)
+const route = useRoute()
+const mode = ref<string>(route.query.mode === 'self' ? 'self' : 'phone')
+const modeOptions = [
+  { id: 'phone', label: 'Send to a phone', icon: 'mdi-cellphone-message' },
+  { id: 'self', label: 'Cash out for me', icon: 'mdi-cash' },
+]
 
 const amount = ref('')
 const partner = ref('dmt')
@@ -118,10 +156,11 @@ const currency = ref('USD')
 const payeeName = ref('')
 const payeePhone = ref('')
 const requestId = ref(crypto.randomUUID())
-watch([amount, partner, country, city, currency, payeeName, payeePhone], () => (requestId.value = crypto.randomUUID()))
+watch([amount, partner, country, city, currency, payeeName, payeePhone, mode], () => (requestId.value = crypto.randomUUID()))
+watch(mode, () => { formError.value = ''; done.value = null })
 
 const amountNum = computed(() => (/^\d+(\.\d{1,2})?$/.test(amount.value.trim()) ? Number(amount.value) : 0))
-const fee = computed(() => (opt.value ? Math.round(Math.max(opt.value.feeMin, (amountNum.value * opt.value.feePercent) / 100) * 100) / 100 : 0))
+const fee = computed(() => (opt.value && mode.value === 'self' ? Math.round(Math.max(opt.value.feeMin, (amountNum.value * opt.value.feePercent) / 100) * 100) / 100 : 0))
 const payout = computed(() => Math.max(0, Math.round((amountNum.value - fee.value) * 100) / 100))
 const estimate = computed(() => {
   const r = rates.value[currency.value]
@@ -129,14 +168,15 @@ const estimate = computed(() => {
   const dec = CURRENCIES.find((c) => c.code === currency.value)?.decimals ?? 2
   return `${(payout.value * r).toLocaleString(undefined, { maximumFractionDigits: dec })} ${currency.value}`
 })
-const canSubmit = computed(
-  () => amountNum.value >= (opt.value?.min || 0) && !!country.value.trim() && payeeName.value.trim().split(/\s+/).length >= 2 && !busy.value,
+const canSubmit = computed(() =>
+  mode.value === 'phone'
+    ? amountNum.value >= (opt.value?.min || 0) && payeeName.value.trim().length >= 2 && !busy.value
+    : amountNum.value >= (opt.value?.min || 0) && !!country.value.trim() && payeeName.value.trim().split(/\s+/).length >= 2 && !busy.value,
 )
 
 const canShare = ref(false)
 const link = (c: any) => `${location.origin}/p?code=${c.code}`
-const message = (c: any) =>
-  `I sent you ${c.payoutUsd.toFixed(2)} USD in cash through Mondo. Collect it at ${partnerName(c.partner)}${c.city ? ` in ${c.city}` : ''} with an ID in the name ${c.payeeName}. Your code is ${showCode(c.code)}. Details: ${link(c)}`
+const message = (c: any) => `I sent you ${c.payoutUsd.toFixed(2)} USD on Mondo. Join and receive it in your own wallet here: ${link(c)}`
 const digits = (v: string) => String(v || '').replace(/[^\d]/g, '')
 function sms(c: any) {
   const to = c.payeePhone ? c.payeePhone.replace(/[^\d+]/g, '') : ''
@@ -177,11 +217,13 @@ async function submit() {
       method: 'POST',
       body: {
         amount: amount.value.trim(), partner: partner.value, country: country.value, city: city.value, currency: currency.value,
-        payeeName: payeeName.value, payeePhone: payeePhone.value, requestId: requestId.value, approvalId: approvalId || undefined,
+        payeeName: payeeName.value, payeePhone: mode.value === 'phone' ? payeePhone.value : '', accountOnly: mode.value === 'phone', requestId: requestId.value, approvalId: approvalId || undefined,
       },
     })
     done.value = res.cashout
     amount.value = ''
+    payeeName.value = ''
+    payeePhone.value = ''
     requestId.value = crypto.randomUUID()
     await load()
   } catch (err: any) {
@@ -207,6 +249,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.co-link { font-size: 2rem; letter-spacing: 0; }
 .co-intro { margin: 6px 0 18px; max-width: 64ch; opacity: 0.78; }
 .co-card { display: grid; gap: 16px; padding: 22px; margin-top: 16px; max-width: 680px; border-radius: 24px; background: var(--fm-card, #fff); box-shadow: 0 0 0 1px rgba(128, 140, 190, 0.2), 0 24px 40px -28px rgba(40, 70, 160, 0.4); }
 .co-card .mo-field input, .co-card .mo-field select { width: 100%; height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(128, 140, 190, 0.45); background: transparent; color: inherit; font: inherit; }

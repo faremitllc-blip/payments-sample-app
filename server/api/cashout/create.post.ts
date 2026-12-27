@@ -36,11 +36,16 @@ export default defineEventHandler(async (event) => {
   if (amount < cfg.min || amount > cfg.max) {
     throw createError({ statusCode: 400, statusMessage: `Cash-out is between ${cfg.min} and ${cfg.max} USDC at a time` })
   }
-  const fee = feeFor(amount)
+  // "Send to a phone": the money can only be added to the receiver's own Mondo account. No cash, no fee.
+  const accountOnly = b.accountOnly === true
+  if (accountOnly && !cfg.treasuryWalletId) {
+    throw createError({ statusCode: 503, statusMessage: 'Sending to a phone is not switched on yet. Please check back soon.' })
+  }
+  const fee = accountOnly ? 0 : feeFor(amount)
   const payout = Math.round((amount - fee) * 100) / 100
   if (payout <= 0) throw createError({ statusCode: 400, statusMessage: 'The amount is too small after the fee' })
 
-  const partner = String(b.partner || '')
+  const partner = accountOnly ? CASHOUT_PARTNERS[0].id : String(b.partner || '')
   if (!CASHOUT_PARTNERS.some((p) => p.id === partner)) {
     throw createError({ statusCode: 400, statusMessage: 'Choose where you want to collect' })
   }
@@ -48,13 +53,13 @@ export default defineEventHandler(async (event) => {
   if (currency !== 'USD' && !CURRENCIES.some((c) => c.code === currency)) {
     throw createError({ statusCode: 400, statusMessage: 'Choose a currency from the list' })
   }
-  const country = clean(b.country, 60)
+  const country = accountOnly ? 'Mondo account' : clean(b.country, 60)
   const city = clean(b.city, 60)
   const payeeName = clean(b.payeeName, 80)
   const payeePhone = clean(b.payeePhone, 24)
   const requestId = isUuid(b.requestId) ? b.requestId : ''
   if (!country) throw createError({ statusCode: 400, statusMessage: 'Enter the country where you will collect' })
-  if (payeeName.split(/\s+/).length < 2) {
+  if (accountOnly ? payeeName.length < 2 : payeeName.split(/\s+/).length < 2) {
     throw createError({ statusCode: 400, statusMessage: 'Enter the full name of the person collecting, exactly as on their ID' })
   }
   if (!requestId) throw createError({ statusCode: 400, statusMessage: 'Missing request id' })
@@ -81,6 +86,7 @@ export default defineEventHandler(async (event) => {
           body: {
             code: shortCode(8), user_id: user.id, request_id: requestId, amount, fee, payout_usd: payout, currency,
             partner, country, city: city || null, payee_name: payeeName, payee_phone: payeePhone || null,
+            ...(accountOnly ? { account_only: true } : {}),
           },
         })
       )[0]
@@ -111,6 +117,6 @@ function view(r: CashoutRow) {
   return {
     id: r.id, code: r.code, amount: Number(r.amount), fee: Number(r.fee), payoutUsd: Number(r.payout_usd),
     currency: r.currency, partner: r.partner, country: r.country, city: r.city, payeeName: r.payee_name, payeePhone: r.payee_phone || '',
-    status: r.status, createdAt: r.created_at,
+    accountOnly: !!r.account_only, status: r.status, createdAt: r.created_at,
   }
 }

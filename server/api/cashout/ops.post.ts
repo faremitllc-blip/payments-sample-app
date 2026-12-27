@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
   if (!r) throw createError({ statusCode: 404, statusMessage: 'Code not found' })
 
   if (action === 'paid') {
+    if (r.account_only) throw createError({ statusCode: 400, statusMessage: 'This is an invite to a Mondo account. It cannot be paid out as cash.' })
     if (r.status !== 'ready') throw createError({ statusCode: 400, statusMessage: `This code is ${r.status}, so it cannot be paid` })
     if (!by) throw createError({ statusCode: 400, statusMessage: 'Enter the name of the person paying out' })
     await patchCashout(r.id, { status: 'paid', paid_at: new Date().toISOString(), paid_by: by })

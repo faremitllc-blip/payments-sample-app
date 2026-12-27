@@ -31,10 +31,6 @@ export default defineEventHandler(async (event) => {
     from,
     payoutUsd: Number(row.payout_usd),
     currency: row.currency,
-    partner: row.partner,
-    country: row.country,
-    city: row.city,
-    payeeName: row.payee_name,
     // The counter treats a cancelled or refunded code as unusable, so the page says so too.
     walletClaim: !!cashoutConfig().treasuryWalletId && !!cashoutConfig().treasury,
     status: row.status === 'claiming' ? 'claimed' : row.status === 'cancel_requested' ? 'cancelled' : row.status === 'refunded' ? 'cancelled' : row.status,
