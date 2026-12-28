@@ -1,5 +1,7 @@
 import { rateLimit, requireUser } from '../../utils/auth'
 import { getWalletRow } from '../../utils/db'
+import { depositRows } from '../../../utils/bank'
+import { listBankAccounts } from '../../utils/db'
 import { getRates } from '../../utils/fx'
 import { createRequest } from '../../utils/requests'
 import { cleanNote } from '../../../utils/socialText'
@@ -38,6 +40,17 @@ export default defineEventHandler(async (event) => {
     amount = usdc
   }
   const note = typeof b.note === 'string' ? cleanNote(b.note).slice(0, 140) || null : null
-  const row = await createRequest(user.id, amount, note, fiat)
-  return { request: { id: row.id, code: row.code, amount: row.amount, note: row.note, status: row.status, fiatCurrency: row.fiat_currency ?? null, fiatAmount: row.fiat_amount ?? null } }
+  // Also let the payer pay by bank transfer into the requester's own USD or EUR account.
+  let bankCurrency: 'USD' | 'EUR' | null = null
+  if (b.bankTransfer === true) {
+    if (cur !== 'USD' && cur !== 'EUR') throw createError({ statusCode: 400, statusMessage: 'Bank transfers can be requested in USD or EUR' })
+    const accounts = await listBankAccounts(user.id)
+    const mine = accounts.find((a) => String(a.currency).toUpperCase() === cur)
+    if (!mine || !depositRows(mine.deposit_instructions as any).length) {
+      throw createError({ statusCode: 400, statusMessage: `Open a ${cur} bank account first, then you can ask to be paid by bank transfer` })
+    }
+    bankCurrency = cur
+  }
+  const row = await createRequest(user.id, amount, note, fiat, bankCurrency)
+  return { request: { id: row.id, code: row.code, amount: row.amount, note: row.note, status: row.status, fiatCurrency: row.fiat_currency ?? null, fiatAmount: row.fiat_amount ?? null, bankCurrency: row.bank_currency ?? null } }
 })

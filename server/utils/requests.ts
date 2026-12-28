@@ -18,23 +18,28 @@ export interface RequestRow {
   paid_at: string | null
   fiat_currency?: string | null
   fiat_amount?: number | null
+  bank_currency?: string | null
 }
 
 export interface RequestFiat { currency: string; amount: number }
 
-export async function createRequest(userId: string, amount: number | null, note: string | null, fiat?: RequestFiat | null): Promise<RequestRow> {
+export async function createRequest(userId: string, amount: number | null, note: string | null, fiat?: RequestFiat | null, bankCurrency?: 'USD' | 'EUR' | null): Promise<RequestRow> {
   let withFiat = !!fiat
   for (let i = 0; i < 4; i++) {
     try {
       const rows = await dbRequest<RequestRow[]>('payment_requests?select=*', {
         method: 'POST',
         prefer: 'return=representation',
-        body: { code: shortCode(8), user_id: userId, amount, note, ...(withFiat && fiat ? { fiat_currency: fiat.currency, fiat_amount: fiat.amount } : {}) },
+        body: { code: shortCode(8), user_id: userId, amount, note, ...(withFiat && fiat ? { fiat_currency: fiat.currency, fiat_amount: fiat.amount } : {}), ...(bankCurrency ? { bank_currency: bankCurrency } : {}) },
       })
       return rows[0]
     } catch (err: any) {
       // A repeated code is vanishingly rare; try again with a new one.
       if (err?.data?.missingTable) throw err
+      // The bank-transfer column comes from add-v172.sql. Do not quietly drop a bank option.
+      if (bankCurrency) {
+        throw createError({ statusCode: 503, statusMessage: 'Bank-transfer requests are not ready yet. Run add-v172.sql in Supabase, then try again.' })
+      }
       // The local-currency columns come from add-v168.sql. Without them, still make the request.
       if (withFiat) {
         withFiat = false

@@ -17,12 +17,19 @@
         <label class="mo-field rq-cur">
           <span>Currency</span>
           <select v-model="currency" aria-label="Currency of the amount">
-            <option value="USDC">USDC</option>
-            <option v-for="c in fiatOptions" :key="c.code" :value="c.code">{{ c.code }}</option>
+            <option value="USDC">USDC (digital dollars)</option>
+            <option value="USD">USD (US dollars)</option>
+            <option value="EUR">EUR (euros)</option>
+            <option v-for="c in otherOptions" :key="c.code" :value="c.code">{{ c.code }}</option>
           </select>
         </label>
       </div>
       <p v-if="preview" class="rq-preview" aria-live="polite">{{ preview }}</p>
+      <label v-if="bankChoice" class="rq-check">
+        <input v-model="bankTransfer" type="checkbox" />
+        <span>Also let them pay by bank transfer in {{ currency }}. Your {{ currency }} bank details go on the link, and you confirm when the money arrives.</span>
+      </label>
+      <p v-else-if="currency === 'USD' || currency === 'EUR'" class="rq-preview">To also accept a bank transfer in {{ currency }}, <NuxtLink to="/bank">open a {{ currency }} bank account</NuxtLink> first.</p>
       <label class="mo-field">
         <span>What is it for? (optional)</span>
         <input v-model="note" maxlength="140" placeholder="e.g. Rent share for December" />
@@ -35,6 +42,7 @@
       <img v-if="qr[fresh.code]" :src="qr[fresh.code]" alt="QR code for this payment request" class="rq-qr" width="200" height="200" />
       <div class="rq-fresh-body">
         <h2>{{ fresh.amount ? `${fresh.amount} USDC` : 'Any amount' }}</h2>
+        <p v-if="fresh.bankCurrency" class="rq-note">They can also pay by {{ fresh.bankCurrency }} bank transfer. Confirm it from the list below when the money arrives.</p>
         <p v-if="fresh.fiatCurrency" class="rq-note">= {{ fresh.fiatAmount }} {{ fresh.fiatCurrency }} at today’s rate</p>
         <p v-if="fresh.note" class="rq-note">{{ fresh.note }}</p>
         <code class="rq-link">{{ linkFor(fresh.code) }}</code>
@@ -53,11 +61,12 @@
     <ul v-else class="rq-list">
       <li v-for="r in items" :key="r.id" class="rq-row">
         <div class="rq-who">
-          <b>{{ r.amount ? `${r.amount} USDC` : 'Any amount' }}<template v-if="r.fiatCurrency"> · {{ r.fiatAmount }} {{ r.fiatCurrency }}</template></b>
+          <b>{{ r.amount ? `${r.amount} USDC` : 'Any amount' }}<template v-if="r.fiatCurrency"> · {{ r.fiatAmount }} {{ r.fiatCurrency }}</template><template v-if="r.bankCurrency"> · bank {{ r.bankCurrency }}</template></b>
           <span>{{ r.note || 'No note' }}</span>
         </div>
         <span class="rq-pill" :class="r.status">{{ statusLabel[r.status] }}</span>
         <div class="rq-act">
+          <v-btn v-if="r.status === 'open' && r.bankCurrency" size="small" variant="tonal" @click="markPaid(r)">Mark paid</v-btn>
           <v-btn v-if="r.status === 'open'" size="small" variant="text" icon="mdi-content-copy" :aria-label="`Copy link for request ${r.code}`" @click="copy(linkFor(r.code))" />
           <v-btn v-if="r.status === 'open'" size="small" variant="text" icon="mdi-qrcode" :aria-label="`Show QR for request ${r.code}`" @click="show(r)" />
           <v-btn v-if="r.status === 'open'" size="small" variant="text" icon="mdi-close" :aria-label="`Cancel request ${r.code}`" @click="cancel(r)" />
@@ -76,6 +85,7 @@
 <script setup lang="ts">
 import QRCode from 'qrcode'
 import { CURRENCIES } from '~/utils/currencies'
+import { depositRows } from '~/utils/bank'
 
 definePageMeta({ layout: 'dash', middleware: 'auth' })
 useHead({ title: 'Request money - Mondo' })
@@ -83,7 +93,7 @@ useHead({ title: 'Request money - Mondo' })
 const { api } = useAuth()
 const { copied, copy } = useCopy()
 
-interface Req { id: string; code: string; amount: number | null; note: string | null; status: 'open' | 'paid' | 'cancelled'; fiatCurrency?: string | null; fiatAmount?: number | null }
+interface Req { id: string; code: string; amount: number | null; note: string | null; status: 'open' | 'paid' | 'cancelled'; fiatCurrency?: string | null; fiatAmount?: number | null; bankCurrency?: string | null }
 const items = ref<Req[]>([])
 const fresh = ref<Req | null>(null)
 const qr = reactive<Record<string, string>>({})
@@ -94,7 +104,16 @@ const formError = ref('')
 const amount = ref('')
 const currency = ref('USDC')
 const rates = ref<Record<string, number>>({})
-const fiatOptions = computed(() => [{ code: 'USD' }, ...CURRENCIES.filter((c) => rates.value[c.code])])
+const otherOptions = computed(() => CURRENCIES.filter((c) => c.code !== 'USD' && c.code !== 'EUR' && rates.value[c.code]))
+const { accounts: bankAccounts, restore: restoreBank, load: loadBank } = useBank()
+restoreBank()
+const bankTransfer = ref(false)
+const bankChoice = computed(
+  () =>
+    (currency.value === 'USD' || currency.value === 'EUR') &&
+    bankAccounts.value.some((a: any) => String(a.currency).toUpperCase() === currency.value && depositRows(a.instructions).length > 0),
+)
+watch(currency, () => (bankTransfer.value = false))
 const preview = computed(() => {
   const n = Number(amount.value.replace(/,/g, ''))
   if (currency.value === 'USDC' || !(n > 0)) return ''
@@ -134,15 +153,25 @@ async function load() {
   }
 }
 
+async function markPaid(r: Req) {
+  try {
+    await api('/api/requests/markpaid', { method: 'POST', body: { id: r.id } })
+    await load()
+  } catch (err: any) {
+    error.value = errorText(err)
+  }
+}
+
 async function create() {
   formError.value = ''
   creating.value = true
   try {
-    const res = await api<{ request: Req }>('/api/requests/create', { method: 'POST', body: { amount: amount.value.trim(), currency: currency.value, note: note.value.trim() } })
+    const res = await api<{ request: Req }>('/api/requests/create', { method: 'POST', body: { amount: amount.value.trim(), currency: currency.value, bankTransfer: bankChoice.value && bankTransfer.value, note: note.value.trim() } })
     fresh.value = res.request
     await makeQr(res.request.code)
     amount.value = ''
     currency.value = 'USDC'
+    bankTransfer.value = false
     note.value = ''
     nfcMsg.value = ''
     await load()
@@ -215,6 +244,7 @@ async function readTag() {
 }
 
 onMounted(async () => {
+  loadBank().catch(() => undefined)
   try {
     rates.value = (await api<{ rates: Record<string, number> }>('/api/rates')).rates
   } catch {
@@ -256,4 +286,6 @@ onMounted(load)
 .rq-cur select { width: 100%; height: 48px; padding: 0 12px; border-radius: 14px; border: 1px solid rgba(128, 140, 190, 0.45); background: transparent; color: inherit; font: inherit; }
 .rq-cur select option { color: #0c1445; }
 .rq-preview { margin: -4px 0 0; font-size: 0.9rem; opacity: 0.8; }
+.rq-check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.92rem; line-height: 1.4; }
+.rq-check input { margin-top: 3px; width: 18px; height: 18px; accent-color: #4a40e0; }
 </style>
